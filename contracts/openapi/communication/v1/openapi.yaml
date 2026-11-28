@@ -1,0 +1,296 @@
+openapi: 3.1.2
+info:
+  title: CareerOS Communication Draft API
+  version: 1.0.0
+  description: Create and preview immutable versions of owned text message drafts.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://communication.example.invalid
+    description: Example Communication service origin
+paths:
+  /v1/message-drafts:
+    post:
+      operationId: createMessageDraft
+      summary: Create the first immutable draft version
+      description: The idempotency key is scoped to the owner and operation and retained with the draft.
+      security:
+        - oidc: ['messages:drafts:write']
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDraft'
+      responses:
+        '201':
+          description: Stored preview or original preview on replay.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              description: Present when the response replays a successful request.
+              schema:
+                type: string
+                const: 'true'
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/message-drafts/{draftId}/versions:
+    post:
+      operationId: reviseMessageDraft
+      summary: Create a new immutable draft version
+      description: The base version must be the latest version. Previous version previews remain available.
+      security:
+        - oidc: ['messages:drafts:write']
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviseDraft'
+      responses:
+        '201':
+          description: Stored preview or original preview on replay.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              description: Present when the response replays a successful request.
+              schema:
+                type: string
+                const: 'true'
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/message-drafts/{draftId}/versions/{version}/preview:
+    get:
+      operationId: previewMessageDraft
+      summary: Read an exact owned message draft preview
+      security:
+        - oidc: ['messages:drafts:read']
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+        - name: version
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Exact versioned preview with validated message text, recipients and channel.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    DraftId:
+      name: draftId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+        pattern: '^[A-Za-z0-9._:-]{16,128}$'
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration
+  headers:
+    Correlation:
+      required: true
+      description: Request correlation identifier.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Problem:
+      description: The owned draft operation could not be completed.
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/Correlation'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: A valid bearer token is required.
+      headers:
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+            const: Bearer
+        X-Correlation-ID:
+          $ref: '#/components/headers/Correlation'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Version:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+    Recipient:
+      type: object
+      additionalProperties: false
+      required: [reference, displayName]
+      properties:
+        reference:
+          type: string
+          pattern: '^[A-Za-z0-9._:-]{1,128}$'
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+    Message:
+      type: object
+      additionalProperties: false
+      required: [channel, recipients, body]
+      properties:
+        channel:
+          type: string
+          enum: [in_app, telegram]
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: Intended recipients with distinct opaque references.
+          items:
+            $ref: '#/components/schemas/Recipient'
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Nonblank draft text. Leading whitespace, line breaks and trailing whitespace are preserved.
+    CreateDraft:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+    ReviseDraft:
+      type: object
+      additionalProperties: false
+      required: [message, baseVersion]
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        baseVersion:
+          $ref: '#/components/schemas/Version'
+    Preview:
+      type: object
+      required: [draftId, version, state, message, contentSha256, createdAt]
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        version:
+          $ref: '#/components/schemas/Version'
+        state:
+          type: string
+          const: draft
+        message:
+          $ref: '#/components/schemas/Message'
+        contentSha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: SHA-256 of the UTF-8 message JSON with sorted keys, compact separators and recipient order preserved.
+        createdAt:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance, code, correlationId]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        code:
+          type: string
+        correlationId:
+          type: string
+          format: uuid
