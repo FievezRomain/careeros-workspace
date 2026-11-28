@@ -37,6 +37,13 @@ stores scoped history and version-level extraction evidence. See
 [ADR 0007](../decisions/0007-recommendation-projections.md) and BR-MAT-001 through
 BR-MAT-009 for the projection and notification boundaries.
 
+### Explicit qualification minima
+
+Matching compares standalone, verified minima for experience duration, skill
+level and CEFR with confirmed values on the corresponding profile facts.
+It reports a hard conflict when a mandatory minimum has a confirmed shortfall.
+Unknown values remain unassessed. See BR-MAT-010.
+
 ## Shared rules
 
 - Version all public contracts.
