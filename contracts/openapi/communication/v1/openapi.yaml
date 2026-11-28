@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: CareerOS Communication Draft API
-  version: 1.0.0
+  version: 1.1.0
   description: Create and preview immutable versions of owned text message drafts.
   license:
     name: Apache-2.0
@@ -134,6 +134,221 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Preview'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/message-drafts/{draftId}/versions/{version}/approval:
+    post:
+      operationId: approveMessageDraft
+      summary: Record explicit approval of the current draft preview
+      security:
+        - oidc: ['messages:drafts:approve']
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+        - name: version
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Version'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveMessage'
+      responses:
+        '201':
+          description: Approval stored or the original approval replayed.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              schema:
+                type: string
+                const: 'true'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageApproval'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: getMessageApproval
+      summary: Read the owned approval for a draft version
+      security:
+        - oidc: ['messages:drafts:read']
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+        - name: version
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Immutable approval record.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageApproval'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/message-drafts/{draftId}/versions/{version}/deliveries:
+    post:
+      operationId: deliverApprovedMessage
+      summary: Confirm delivery of the approved current version
+      description: The supported channel is in_app with exactly one recipient whose reference matches the authenticated account UUID.
+      security:
+        - oidc: ['messages:drafts:deliver']
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+        - name: version
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Version'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliverMessage'
+      responses:
+        '201':
+          description: Delivery outcome recorded or the original receipt replayed.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              schema:
+                type: string
+                const: 'true'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageDeliveryReceipt'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/message-deliveries/{deliveryId}:
+    get:
+      operationId: getMessageDelivery
+      summary: Read an owned delivery receipt
+      security:
+        - oidc: ['messages:drafts:read']
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Recorded delivery outcome.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageDeliveryReceipt'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/in-app-messages/{messageId}:
+    get:
+      operationId: getInAppMessage
+      summary: Read the exact message delivered to the owned inbox
+      security:
+        - oidc: ['messages:drafts:read']
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Owned inbox message.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InAppMessage'
         '400':
           $ref: '#/components/responses/Problem'
         '401':
@@ -294,3 +509,128 @@ components:
         correlationId:
           type: string
           format: uuid
+    ApproveMessage:
+      type: object
+      additionalProperties: false
+      required: [approved, contentSha256]
+      properties:
+        approved:
+          type: boolean
+          const: true
+        contentSha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+    DeliverMessage:
+      type: object
+      additionalProperties: false
+      required: [confirmed, approvalId]
+      properties:
+        confirmed:
+          type: boolean
+          const: true
+        approvalId:
+          type: string
+          format: uuid
+    MessageApproval:
+      type: object
+      required: [approvalId, draftId, version, contentSha256, approvedBy, approvedAt, correlationId]
+      properties:
+        approvalId:
+          type: string
+          format: uuid
+        draftId:
+          type: string
+          format: uuid
+        version:
+          $ref: '#/components/schemas/Version'
+        contentSha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        approvedBy:
+          type: string
+          format: uuid
+        approvedAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+    MessageDeliveryReceipt:
+      type: object
+      required: [deliveryId, draftId, version, approvalId, contentSha256, requestedBy, requestedAt, correlationId, outcome]
+      properties:
+        deliveryId:
+          type: string
+          format: uuid
+        draftId:
+          type: string
+          format: uuid
+        version:
+          $ref: '#/components/schemas/Version'
+        approvalId:
+          type: string
+          format: uuid
+        contentSha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        requestedBy:
+          type: string
+          format: uuid
+        requestedAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        outcome:
+          oneOf:
+            - $ref: '#/components/schemas/DeliveredInApp'
+            - $ref: '#/components/schemas/DeliveryFailed'
+          discriminator:
+            propertyName: status
+            mapping:
+              delivered: '#/components/schemas/DeliveredInApp'
+              failed: '#/components/schemas/DeliveryFailed'
+    DeliveredInApp:
+      type: object
+      required: [status, inAppMessageId]
+      properties:
+        status:
+          type: string
+          const: delivered
+        inAppMessageId:
+          type: string
+          format: uuid
+    DeliveryFailed:
+      type: object
+      required: [status, failureCode, retrySafe]
+      properties:
+        status:
+          type: string
+          const: failed
+        failureCode:
+          type: string
+          enum: [CHANNEL_UNAVAILABLE, RECIPIENT_UNAVAILABLE]
+        retrySafe:
+          type: boolean
+          const: false
+    InAppMessage:
+      type: object
+      required: [messageId, deliveryId, draftId, version, deliveredAt, message]
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        deliveryId:
+          type: string
+          format: uuid
+        draftId:
+          type: string
+          format: uuid
+        version:
+          $ref: '#/components/schemas/Version'
+        deliveredAt:
+          type: string
+          format: date-time
+        message:
+          $ref: '#/components/schemas/Message'
