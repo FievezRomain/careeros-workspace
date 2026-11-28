@@ -20,6 +20,11 @@ offer version with the final resume and locates any matching wording. It
 reads owned offer evidence from Matching and reports inconclusive cases
 when the evidence or the document cannot support comparison.
 
+For the same offer version and the confirmed profile snapshot of the export,
+ATS also shows Matching qualification findings. A confirmed shortfall on
+an explicit mandatory minimum is an eligibility error. Unconfirmed values
+and optional shortfalls remain warnings. See BR-ATS-009.
+
 See the [service contract and configuration](https://github.com/FievezRomain/careeros-ats-service/blob/main/docs/overview.md).
 
 ## Shared rules
