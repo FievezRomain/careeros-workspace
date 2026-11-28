@@ -13,7 +13,7 @@ group requires explicit confirmation. The key and draft are stored together
 in the service-owned PostgreSQL database.
 
 The domain defines guarded transitions and terminal states. The creation
-endpoint accepts only a draft request. Manual history is covered by V1-036.
+endpoint accepts only a draft request. The manual history API records status changes and corrections.
 
 See the [Application API contract](../../contracts/openapi/application/v1/openapi.yaml)
 and the [service configuration](https://github.com/FievezRomain/careeros-application-service/blob/main/docs/overview.md).
@@ -27,6 +27,28 @@ The immutable receipt binds the actor, approval time, package,
 profile snapshot and Resume approval time. A different PDF requires a
 new receipt. Approval can advance a draft to ready for approval.
 Submission requires an action-time check and confirmation.
+
+## Manual status tracking
+
+`POST /v1/applications/{applicationId}/transitions` requires
+`applications:write` and an `Idempotency-Key`. A manual move follows the
+lifecycle and requires `confirmSubmitted: true` to declare submission.
+The audit event identifies the previous and resulting status, actor,
+correlation ID, time and optional note. The event and status update are
+committed together, and a repeated key returns the same event.
+
+A correction references the latest manual event for the current status.
+It can undo that event or select a valid move from its starting status.
+Reopening a terminal phase requires `kind: reopen`, creates a new draft
+phase and preserves the earlier entries. If another application in the
+same opportunity group is active, confirm the separate application.
+
+Read the entry at its `Location` or page through
+`GET /v1/applications/{applicationId}/history` with `applications:read`.
+History lists manual records in order. Approval receipts remain available
+at their own locations. Migration 0003 adds the history table to the owned
+database. Rollback to `--to-approvals` removes manual history while
+preserving applications and approval receipts.
 
 ## Shared rules
 
