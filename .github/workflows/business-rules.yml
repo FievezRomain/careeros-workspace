@@ -48,3 +48,5 @@ jobs:
         working-directory: services/communication-service
       - run: npm run test:message-drafts
         working-directory: acceptance-tests
+      - run: npm run test:message-delivery
+        working-directory: acceptance-tests
