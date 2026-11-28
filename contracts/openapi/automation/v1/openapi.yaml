@@ -1,0 +1,155 @@
+openapi: 3.1.2
+info:
+  title: CareerOS Automation API
+  version: 1.0.0
+paths:
+  /webhook/v1/application-follow-ups:
+    post:
+      operationId: runApplicationFollowUp
+      summary: Prepare a due follow-up or confirm in-app delivery
+      description: >
+        Private backend command. The caller forwards the person's access token to the owned
+        Application and Communication operations. Preparation is idempotent for an application
+        activity. Delivery additionally requires approval of the current reviewed draft version
+        and explicit action-time confirmation.
+      security:
+        - workflowKey: []
+          oidc: []
+      parameters:
+        - name: X-Correlation-ID
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/PrepareFollowUp'
+                - $ref: '#/components/schemas/DeliverFollowUp'
+      responses:
+        '200':
+          description: Follow-up disposition or delivery receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowUpResult'
+        '401':
+          description: The caller needs a valid user access token.
+        '403':
+          description: The ingress credential or a required service permission is missing or invalid.
+        '404':
+          description: An application, draft version or approval is unavailable to the caller.
+        '409':
+          description: The application activity, draft version or approval changed or is inconsistent.
+        '422':
+          description: The command is invalid or missing explicit confirmation.
+        '502':
+          description: A dependency returned an invalid response.
+        '503':
+          description: A transient dependency failure exhausted the retry limit or the history exceeded the page limit.
+components:
+  securitySchemes:
+    workflowKey:
+      type: apiKey
+      in: header
+      name: X-CareerOS-Workflow-Key
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration
+  schemas:
+    PrepareFollowUp:
+      type: object
+      additionalProperties: false
+      required: [action, applicationId, delayDays]
+      properties:
+        action:
+          const: prepare
+        applicationId:
+          type: string
+          format: uuid
+        delayDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+    DeliverFollowUp:
+      type: object
+      additionalProperties: false
+      required: [action, applicationId, delayDays, draftId, version, contentSha256, approvalId, confirmed]
+      properties:
+        action:
+          const: deliver
+        applicationId:
+          type: string
+          format: uuid
+        delayDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        draftId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        contentSha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        approvalId:
+          type: string
+          format: uuid
+        confirmed:
+          const: true
+    FollowUpResult:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          enum: [cancelled, not_applicable, not_due, draft_ready, delivered, delivery_failed]
+        dueAt:
+          type: string
+          format: date-time
+        draftId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        contentSha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        deliveryId:
+          type: string
+          format: uuid
+        inAppMessageId:
+          type: string
+          format: uuid
+        failureCode:
+          type: string
+        retrySafe:
+          type: boolean
+      allOf:
+        - if:
+            properties:
+              status: { const: not_due }
+          then:
+            required: [dueAt]
+        - if:
+            properties:
+              status: { const: draft_ready }
+          then:
+            required: [dueAt, draftId, version, contentSha256]
+        - if:
+            properties:
+              status: { const: delivered }
+          then:
+            required: [deliveryId, inAppMessageId]
+        - if:
+            properties:
+              status: { const: delivery_failed }
+          then:
+            required: [deliveryId, failureCode, retrySafe]

@@ -12,6 +12,25 @@ Repository: https://github.com/FievezRomain/careeros-automation
 - Propagate correlation IDs while redacting sensitive payloads.
 - Require explicit user approval for consequential external actions.
 
+## V1-039 application follow-up
+
+The private [follow-up webhook](../../contracts/openapi/automation/v1/openapi.yaml)
+handles preparation and explicit delivery confirmation for one owned application.
+It uses the person's chosen delay and latest tracked activity to compute the
+due date. Terminal statuses cancel preparation and block delivery. Repeated
+preparation for the same activity recovers the same draft.
+
+The person reviews and approves the exact message version through Communication.
+Before delegating delivery, the workflow verifies the preview and checks that
+the same application activity is still eligible. Communication validates the
+approval and deposits the exact version in the person's CareerOS inbox.
+
+The n8n export ships inactive without credential values. It uses the caller's
+CareerOS token at the Application and Communication boundaries. The workflow
+retries transient dependency failures twice with the same idempotency key and
+surfaces either the receipt or a bounded failure response. Configuration is
+documented in the Automation repository's service overview.
+
 ## V1-056 daily discovery
 
 - `v1-056-profile-search-projection.json` consumes
