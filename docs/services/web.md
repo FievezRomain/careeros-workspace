@@ -79,3 +79,17 @@ eligible evaluation. The browser submits all pinned source identifiers and
 opens the protected review with its PDF, missing facts and approval controls.
 The resume gateway defaults to `/api/resume` and can be configured through
 `VITE_RESUME_API_BASE_URL`.
+
+## V1 resume ATS review
+
+From the protected PDF review, the owner can explicitly run the CareerOS
+structure and offer-relevance checks. The browser requests
+`ats:extractions:read` alongside the existing Resume and Matching scopes.
+Route `/api/ats` to the ATS service and strip the prefix, or set
+`VITE_ATS_API_BASE_URL`.
+
+The review displays the technical score, offer and PDF wording evidence, and
+confirmed qualification shortfalls with their severity. It only displays
+reports for the open PDF and its pinned offer. Historical profile evidence
+does not produce an on-screen eligibility error. Regeneration opens the new
+version without carrying forward the previous reports or approval.

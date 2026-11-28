@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: git submodule update --init acceptance-tests
+      - run: git submodule update --init acceptance-tests apps/web
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -28,3 +28,7 @@ jobs:
         working-directory: acceptance-tests
         env:
           CAREEROS_RULES_CATALOG: ../docs/business-rules/catalog.md
+      - run: npm ci
+        working-directory: apps/web
+      - run: npm run test:resume-ats-ui
+        working-directory: acceptance-tests
