@@ -13,11 +13,20 @@ group requires explicit confirmation. The key and draft are stored together
 in the service-owned PostgreSQL database.
 
 The domain defines guarded transitions and terminal states. The creation
-endpoint accepts only a draft request. Approval and manual history are
-covered by V1-035 and V1-036.
+endpoint accepts only a draft request. Manual history is covered by V1-036.
 
 See the [Application API contract](../../contracts/openapi/application/v1/openapi.yaml)
 and the [service configuration](https://github.com/FievezRomain/careeros-application-service/blob/main/docs/overview.md).
+
+## V1 explicit package approval
+
+The owner explicitly consents to the exact pinned offer and Resume PDF.
+Application delegates the caller's credentials to the versioned Resume
+review API and checks the PDF digest, approval and current eligibility.
+The immutable receipt binds the actor, approval time, package,
+profile snapshot and Resume approval time. A different PDF requires a
+new receipt. Approval can advance a draft to ready for approval.
+Submission requires an action-time check and confirmation.
 
 ## Shared rules
 

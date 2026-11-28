@@ -40,3 +40,5 @@ jobs:
         working-directory: services/application-service
       - run: npm run test:application-drafts
         working-directory: acceptance-tests
+      - run: npm run test:application-approvals
+        working-directory: acceptance-tests
