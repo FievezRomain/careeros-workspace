@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: git submodule update --init acceptance-tests apps/web services/application-service
+      - run: git submodule update --init acceptance-tests apps/web services/application-service services/communication-service
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -43,4 +43,8 @@ jobs:
       - run: npm run test:application-approvals
         working-directory: acceptance-tests
       - run: npm run test:application-tracking
+        working-directory: acceptance-tests
+      - run: uv sync --locked --all-groups
+        working-directory: services/communication-service
+      - run: npm run test:message-drafts
         working-directory: acceptance-tests
