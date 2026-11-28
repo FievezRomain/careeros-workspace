@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: CareerOS Application API
-  version: 1.0.0
+  version: 1.1.0
   description: Register and read owned application drafts.
   license:
     name: Apache-2.0
@@ -116,7 +116,122 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
+  /v1/applications/{applicationId}/approvals:
+    post:
+      operationId: createApplicationApproval
+      summary: Record explicit approval of the exact application package
+      description: |
+        Verifies the owned offer and the current, approved resume PDF. Records a new
+        immutable receipt and advances a draft to ready_for_approval. The key is scoped
+        to the authenticated actor and operation for the lifetime of the receipt.
+        A concurrent retry waits and replays the recorded receipt.
+      security:
+        - oidc: [applications:approve, 'resume:versions:read', 'profile:read']
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+            pattern: '^[A-Za-z0-9._:-]{16,128}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApproval'
+      responses:
+        '201':
+          description: Approval recorded or its original receipt replayed.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              description: Present when an earlier receipt is replayed.
+              schema:
+                type: string
+                const: 'true'
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalReceipt'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          description: The package mismatches, is ineligible, cannot be approved in this phase, or the key was reused.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/applications/{applicationId}/approvals/{approvalId}:
+    get:
+      operationId: getApplicationApproval
+      summary: Read an owned approval receipt
+      description: The receipt is historical evidence tied to the package evaluated at approval time.
+      security:
+        - oidc: [applications:read]
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - name: approvalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Owned approval receipt.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalReceipt'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
 components:
+  parameters:
+    ApplicationId:
+      name: applicationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     oidc:
       type: openIdConnect
@@ -210,6 +325,69 @@ components:
           format: uri
         code:
           type: string
+        correlationId:
+          type: string
+          format: uuid
+    ApprovalPackage:
+      type: object
+      additionalProperties: false
+      required: [opportunityVersionId, resumeId, resumeVersion, pdfSha256]
+      properties:
+        opportunityVersionId:
+          type: string
+          format: uuid
+        resumeId:
+          type: string
+          format: uuid
+        resumeVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pdfSha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+    CreateApproval:
+      type: object
+      additionalProperties: false
+      required: [approved, package]
+      properties:
+        approved:
+          type: boolean
+          const: true
+        package:
+          $ref: '#/components/schemas/ApprovalPackage'
+    ApprovalReceipt:
+      type: object
+      required:
+        - approvalId
+        - applicationId
+        - package
+        - profileSnapshotId
+        - resumeApprovedAt
+        - approvedAt
+        - approvedBy
+        - correlationId
+      properties:
+        approvalId:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        package:
+          $ref: '#/components/schemas/ApprovalPackage'
+        profileSnapshotId:
+          type: string
+          format: uuid
+        resumeApprovedAt:
+          type: string
+          format: date-time
+        approvedAt:
+          type: string
+          format: date-time
+        approvedBy:
+          type: string
+          format: uuid
         correlationId:
           type: string
           format: uuid
