@@ -2,6 +2,11 @@ openapi: 3.1.2
 info:
   title: CareerOS Automation API
   version: 1.0.0
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://automation.example.invalid
 paths:
   /webhook/v1/application-follow-ups:
     post:
@@ -105,51 +110,39 @@ components:
         confirmed:
           const: true
     FollowUpResult:
-      type: object
-      additionalProperties: false
-      required: [status]
-      properties:
-        status:
-          enum: [cancelled, not_applicable, not_due, draft_ready, delivered, delivery_failed]
-        dueAt:
-          type: string
-          format: date-time
-        draftId:
-          type: string
-          format: uuid
-        version:
-          type: integer
-        contentSha256:
-          type: string
-          pattern: '^[a-f0-9]{64}$'
-        deliveryId:
-          type: string
-          format: uuid
-        inAppMessageId:
-          type: string
-          format: uuid
-        failureCode:
-          type: string
-        retrySafe:
-          type: boolean
-      allOf:
-        - if:
-            properties:
-              status: { const: not_due }
-          then:
-            required: [dueAt]
-        - if:
-            properties:
-              status: { const: draft_ready }
-          then:
-            required: [dueAt, draftId, version, contentSha256]
-        - if:
-            properties:
-              status: { const: delivered }
-          then:
-            required: [deliveryId, inAppMessageId]
-        - if:
-            properties:
-              status: { const: delivery_failed }
-          then:
-            required: [deliveryId, failureCode, retrySafe]
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: { enum: [cancelled, not_applicable] }
+        - type: object
+          additionalProperties: false
+          required: [status, dueAt]
+          properties:
+            status: { const: not_due }
+            dueAt: { type: string, format: date-time }
+        - type: object
+          additionalProperties: false
+          required: [status, dueAt, draftId, version, contentSha256]
+          properties:
+            status: { const: draft_ready }
+            dueAt: { type: string, format: date-time }
+            draftId: { type: string, format: uuid }
+            version: { type: integer, minimum: 1 }
+            contentSha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        - type: object
+          additionalProperties: false
+          required: [status, deliveryId, inAppMessageId]
+          properties:
+            status: { const: delivered }
+            deliveryId: { type: string, format: uuid }
+            inAppMessageId: { type: string, format: uuid }
+        - type: object
+          additionalProperties: false
+          required: [status, deliveryId, failureCode, retrySafe]
+          properties:
+            status: { const: delivery_failed }
+            deliveryId: { type: string, format: uuid }
+            failureCode: { type: string }
+            retrySafe: { type: boolean }
