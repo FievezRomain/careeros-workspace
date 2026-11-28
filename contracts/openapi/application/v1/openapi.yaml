@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: CareerOS Application API
-  version: 1.1.0
+  version: 1.2.0
   description: Register and read owned application drafts.
   license:
     name: Apache-2.0
@@ -223,6 +223,146 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
+  /v1/applications/{applicationId}/transitions:
+    post:
+      operationId: recordApplicationStatus
+      summary: Record a manual status change, correction or reopening
+      description: The owner confirms a submitted status explicitly. An idempotency key lives with this audit entry.
+      security:
+        - oidc: ['applications:write']
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+            pattern: '^[A-Za-z0-9._:-]{16,128}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusCommand'
+      responses:
+        '201':
+          description: Recorded status entry or original entry on replay.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              schema:
+                type: string
+                const: 'true'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusEvent'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/applications/{applicationId}/history:
+    get:
+      operationId: listApplicationHistory
+      summary: Page through the owned manual status history
+      description: Entries are ordered by recording position across all phases.
+      security:
+        - oidc: ['applications:read']
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          description: Opaque cursor returned by the previous page for this application.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Manual status history page.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusHistoryPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/applications/{applicationId}/history/{transitionId}:
+    get:
+      operationId: getApplicationStatusEvent
+      summary: Read one owned status history entry
+      security:
+        - oidc: ['applications:read']
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - name: transitionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Owned status entry.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusEvent'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
 components:
   parameters:
     ApplicationId:
@@ -391,3 +531,128 @@ components:
         correlationId:
           type: string
           format: uuid
+    ApplicationStatus:
+      type: string
+      enum: [draft, ready_for_approval, submitted, acknowledged, interview, offer, rejected, withdrawn, archived]
+    TransitionNote:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 1000
+    StatusCommand:
+      oneOf:
+        - $ref: '#/components/schemas/MoveStatus'
+        - $ref: '#/components/schemas/CorrectStatus'
+        - $ref: '#/components/schemas/ReopenPhase'
+      discriminator:
+        propertyName: kind
+        mapping:
+          transition: '#/components/schemas/MoveStatus'
+          correction: '#/components/schemas/CorrectStatus'
+          reopen: '#/components/schemas/ReopenPhase'
+    MoveStatus:
+      type: object
+      additionalProperties: false
+      required: [kind, status]
+      properties:
+        kind:
+          type: string
+          const: transition
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        note:
+          $ref: '#/components/schemas/TransitionNote'
+        confirmSubmitted:
+          description: Explicit declaration required when recording submitted.
+          type: boolean
+          default: false
+    CorrectStatus:
+      type: object
+      additionalProperties: false
+      required: [kind, status, correctsTransitionId]
+      properties:
+        kind:
+          type: string
+          const: correction
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        correctsTransitionId:
+          type: string
+          format: uuid
+        note:
+          $ref: '#/components/schemas/TransitionNote'
+        confirmSubmitted:
+          type: boolean
+          default: false
+    ReopenPhase:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          const: reopen
+        confirmSeparateApplication:
+          description: Required when another application for the same opportunity is active.
+          type: boolean
+          default: false
+        note:
+          $ref: '#/components/schemas/TransitionNote'
+    StatusEvent:
+      type: object
+      required: [transitionId, applicationId, position, phase, kind, previousStatus, status, reportedBy, reportedAt, source, correlationId, note, correctsTransitionId, submissionConfirmed, separateApplicationConfirmed]
+      properties:
+        transitionId:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 1
+        phase:
+          type: integer
+          minimum: 1
+        kind:
+          type: string
+          enum: [transition, correction, reopen]
+        previousStatus:
+          $ref: '#/components/schemas/ApplicationStatus'
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        reportedBy:
+          type: string
+          format: uuid
+        reportedAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: manual
+        correlationId:
+          type: string
+          format: uuid
+        note:
+          $ref: '#/components/schemas/TransitionNote'
+        correctsTransitionId:
+          type: [string, 'null']
+          format: uuid
+        submissionConfirmed:
+          type: boolean
+        separateApplicationConfirmed:
+          type: boolean
+    StatusHistoryPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusEvent'
+        page:
+          type: object
+          required: [nextCursor]
+          properties:
+            nextCursor:
+              type: [string, 'null']
+              format: uuid
