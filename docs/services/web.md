@@ -71,3 +71,11 @@ protected placeholders until their owning V1 stories are delivered.
 - The gateway routes `/api/jobs` and `/api/matching` to the corresponding service
   and strips the prefix. Absolute gateway URLs can be configured through
   `VITE_JOB_API_BASE_URL` and `VITE_MATCHING_API_BASE_URL`.
+
+## V1 recommendation resume review
+
+The recommendations list and detail offer a create-resume action for an
+eligible evaluation. The browser submits all pinned source identifiers and
+opens the protected review with its PDF, missing facts and approval controls.
+The resume gateway defaults to `/api/resume` and can be configured through
+`VITE_RESUME_API_BASE_URL`.

@@ -52,3 +52,12 @@ The service stores bytes in its private S3-compatible bucket using conditional
 object creation. `GET /v1/resumes/{resume_id}/versions/{number}/artifacts/{format}`
 enforces ownership and integrity before returning bytes. The template uses a
 single column and standard headings to preserve readable extraction order.
+
+## V1 resume from a recommendation
+
+`POST /v1/recommendation-resumes` validates owned Matching pins and selects
+confirmed profile facts supported by source-stated requirements. It registers
+the draft with fact and requirement provenance and details to confirm.
+The version review and approval routes check live profile facts before
+reporting eligibility for a package. Approval records the reviewed PDF
+checksum and stays attached to the original immutable version after a change.
