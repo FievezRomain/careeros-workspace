@@ -1,0 +1,215 @@
+openapi: 3.1.2
+info:
+  title: CareerOS Application API
+  version: 1.0.0
+  description: Register and read owned application drafts.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://application.example.invalid
+    description: Example Application service origin
+paths:
+  /v1/applications:
+    post:
+      operationId: createApplicationDraft
+      summary: Create an application draft for an owned opportunity version
+      description: |
+        The Job API verifies the opportunity version for the authenticated account.
+        One active application per opportunity group is allowed by default.
+        Confirm a separate application to create another draft for the same group.
+        Successful creation binds the key to this request for the life of the draft.
+        A concurrent retry waits and receives the original creation response.
+      security:
+        - oidc: [applications:write, jobs:read]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+            pattern: '^[A-Za-z0-9._:-]{16,128}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDraft'
+      responses:
+        '201':
+          description: Draft created or the original creation response replayed.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              description: Present with the value true when a successful creation is replayed.
+              schema:
+                type: string
+                const: 'true'
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          description: An active application exists or the idempotency key was reused.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/applications/{applicationId}:
+    get:
+      operationId: getApplication
+      summary: Read an application owned by the authenticated account
+      description: An unavailable or differently owned application returns 404.
+      security:
+        - oidc: [applications:read]
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Owned application metadata.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration
+  headers:
+    Correlation:
+      required: true
+      description: Request correlation identifier.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Problem:
+      description: The application operation could not be completed.
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/Correlation'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: A valid bearer token is required.
+      headers:
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+            const: Bearer
+        X-Correlation-ID:
+          $ref: '#/components/headers/Correlation'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    CreateDraft:
+      type: object
+      additionalProperties: false
+      required: [opportunityVersionId]
+      properties:
+        opportunityVersionId:
+          type: string
+          format: uuid
+        confirmSeparateApplication:
+          description: Explicit confirmation that this draft is a separate application.
+          type: boolean
+          default: false
+    Application:
+      type: object
+      required:
+        - applicationId
+        - opportunityGroupId
+        - opportunityVersionId
+        - status
+        - createdAt
+        - separateApplicationConfirmed
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+        opportunityGroupId:
+          type: string
+          format: uuid
+        opportunityVersionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [draft, ready_for_approval, submitted, acknowledged, interview, offer, rejected, withdrawn, archived]
+        createdAt:
+          type: string
+          format: date-time
+        separateApplicationConfirmed:
+          type: boolean
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance, code, correlationId]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        code:
+          type: string
+        correlationId:
+          type: string
+          format: uuid
