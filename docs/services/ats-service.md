@@ -14,7 +14,11 @@ inconclusive result. The response is transient.
 The V1-031 structural report evaluates readable text characters, recognizable
 section headings and visible years in experience sections. It ties the findings
 and published CareerOS technical score to the exact export and rubric version.
-Offer-specific relevance is planned for V1-032.
+
+The V1-032 relevance report compares source-quoted terms from the selected
+offer version with the final resume and locates any matching wording. It
+reads owned offer evidence from Matching and reports inconclusive cases
+when the evidence or the document cannot support comparison.
 
 See the [service contract and configuration](https://github.com/FievezRomain/careeros-ats-service/blob/main/docs/overview.md).
 
