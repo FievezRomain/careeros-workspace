@@ -1,8 +1,8 @@
 openapi: 3.1.2
 info:
   title: CareerOS Application API
-  version: 1.3.0
-  description: Register and read owned application drafts.
+  version: 1.4.0
+  description: Register and read owned applications, approval receipts and status history.
   license:
     name: Apache-2.0
     identifier: Apache-2.0
@@ -157,6 +157,49 @@ paths:
         '503':
           $ref: '#/components/responses/Problem'
   /v1/applications/{applicationId}/approvals:
+    get:
+      operationId: listApplicationApprovals
+      summary: Page through retained approval receipts for an owned application
+      description: >
+        Pages are ordered by approval UUID. A continuation cursor applies to the
+        application, account and tenant that produced it.
+      security:
+        - oidc: ['applications:read']
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Continuation cursor returned for this application.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Owned approval receipt page. The list is empty when no receipt exists.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalReceiptPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
     post:
       operationId: createApplicationApproval
       summary: Record explicit approval of the exact application package
@@ -551,6 +594,21 @@ components:
           const: true
         package:
           $ref: '#/components/schemas/ApprovalPackage'
+    ApprovalReceiptPage:
+      type: object
+      additionalProperties: false
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalReceipt'
+        page:
+          type: object
+          additionalProperties: false
+          required: [nextCursor]
+          properties:
+            nextCursor: { type: [string, 'null'], format: uuid }
     ApprovalReceipt:
       type: object
       required:

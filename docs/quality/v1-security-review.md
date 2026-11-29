@@ -38,6 +38,10 @@ Use the private reporting channel for detailed findings. [Security policy](../..
   and authenticated paths for available PDF and DOCX artifacts. The V1 journey verifies
   the files' checksums and denies access across account and tenant boundaries.
   [Resume account export](../services/resume-service.md#resume-account-export)
+- Application now exposes paginated approval receipts alongside its owned drafts
+  and status history. The V1 journey checks the exact receipts, application-bound
+  cursors and account and tenant isolation.
+  [Application data export](../services/application-service.md#application-data-export)
 
 - Profile, Job, Matching and Resume now hide SQLAlchemy bind parameters and handle
   persistence exceptions at the HTTP and service startup boundaries. Synthetic
