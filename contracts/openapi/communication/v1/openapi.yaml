@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: CareerOS Communication Draft API
-  version: 1.3.0
+  version: 1.4.0
   description: Create and preview immutable versions of owned text message drafts.
   license:
     name: Apache-2.0
@@ -10,6 +10,49 @@ servers:
   - url: https://communication.example.invalid
     description: Example Communication service origin
 paths:
+  /v1/message-drafts/export:
+    get:
+      operationId: exportMessageDrafts
+      summary: Page through the account's retained message versions
+      description: >
+        Each item preserves the owned preview and its approval and delivery receipts
+        when present. Results are ordered by draft UUID and version. Both cursor
+        fields must come from the previous page for the same owner and tenant.
+      security:
+        - oidc: ['messages:drafts:read']
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: afterDraftId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: afterVersion
+          in: query
+          schema: { $ref: '#/components/schemas/Version' }
+      responses:
+        '200':
+          description: A private page of previews and receipts.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageExportPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
   /v1/message-drafts:
     post:
       operationId: createMessageDraft
@@ -1137,6 +1180,36 @@ components:
           $ref: '#/components/schemas/Message'
         baseVersion:
           $ref: '#/components/schemas/Version'
+    MessageExportPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextAfter]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [preview, approval, delivery]
+            properties:
+              preview: { $ref: '#/components/schemas/Preview' }
+              approval:
+                anyOf:
+                  - $ref: '#/components/schemas/MessageApproval'
+                  - type: 'null'
+              delivery:
+                anyOf:
+                  - $ref: '#/components/schemas/MessageDeliveryReceipt'
+                  - type: 'null'
+        nextAfter:
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required: [draftId, version]
+              properties:
+                draftId: { type: string, format: uuid }
+                version: { $ref: '#/components/schemas/Version' }
+            - type: 'null'
     Preview:
       type: object
       required: [draftId, version, state, message, contentSha256, createdAt]
