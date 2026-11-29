@@ -30,6 +30,15 @@ Use the private reporting channel for detailed findings. [Security policy](../..
 
 ## Verification
 
+- Profile, Job, Matching and Resume now hide SQLAlchemy bind parameters and handle
+  persistence exceptions at the HTTP and service startup boundaries. Synthetic
+  failure checks cover a normal authenticated API request and a failed migration
+  at startup in each service. The requests return a correlated `503` and the
+  response and service logs omit SQL statements, parameters and driver details.
+  The persistence finding remains open pending coverage of other process
+  entry points and verification in the target environment, including traces and
+  collected logs.
+
 - The full synthetic V1 journey passed locally against the pinned service APIs and in the [workspace V1 journey job](https://github.com/FievezRomain/careeros-workspace/actions/runs/46269807134/job/141367938408). It uses a local signing issuer, isolated databases and simulated providers. The deployment identity and privacy operations require separate evidence.
 - The pinned workspace [business-rule traceability job](https://github.com/FievezRomain/careeros-workspace/actions/runs/46269807134/job/141367938200) passed, including n8n application follow-up and Telegram orchestration. The local canonical coverage gate passed with 86 of 97 active rules referenced and 11 historical gaps.
 - Focused local Python tests passed for Identity (12), Profile (18), Matching (11) and AI Gateway (19). The Web OIDC suite passed 8 tests and the Keycloak configuration suite passed 4 tests.

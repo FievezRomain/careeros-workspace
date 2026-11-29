@@ -4,6 +4,10 @@ Versioned PDF/DOCX generation from verified facts.
 
 Repository: https://github.com/FievezRomain/careeros-resume-service
 
+Storage failures handled by the HTTP adapter return a `503` problem with code
+`persistence_unavailable` and the request's correlation ID. The persistence
+warning includes the correlation ID and omits SQL statements, parameters and driver details.
+
 ## Shared rules
 
 - Version all public contracts.
