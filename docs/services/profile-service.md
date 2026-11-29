@@ -29,6 +29,15 @@ warning includes the correlation ID and omits SQL statements, parameters and dri
 - Snapshot creation follows the shared idempotency convention with a minimum 24-hour outcome
   retention. Reads and mutations always filter by both trusted tenant and account identifiers.
 
+## Profile data export
+
+`GET /v1/profile/export` requires `profile:read` and returns a no-store JSON attachment.
+The authenticated tenant and account determine which current facts, retained snapshots and
+search criteria versions are included. The export excludes delivery events, request
+fingerprints, idempotency keys and retrieval signatures.
+
+This API supplies the Profile portion of a future account export. [BR-PRO-011 and BR-ACC-003](../business-rules/catalog.md)
+
 ## Delivery order and consumers
 
 The additive OpenAPI 1.1 contract is published before the profile-service producer rollout.

@@ -1,14 +1,40 @@
 openapi: 3.1.2
 info:
   title: CareerOS Profile API
-  version: 1.1.0
+  version: 1.2.0
   description: Owned profile facts with provenance, confirmation and immutable snapshots.
 servers:
   - url: https://profile.example.invalid
 tags:
   - name: Profile items
   - name: Profile snapshots
+  - name: Profile export
 paths:
+  /v1/profile/export:
+    get:
+      tags: [Profile export]
+      security:
+        - oidc: [profile:read]
+      operationId: downloadProfile
+      summary: Download information owned by Profile
+      description: >
+        Returns a JSON attachment containing the authenticated account's current profile facts,
+        retained snapshots and search criteria versions in its tenant.
+      responses:
+        '200':
+          description: Owned Profile data. Empty collections represent the absence of records.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="careeros-profile.json"' }
+            X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileExport' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
   /v1/profile/items:
     get:
       tags: [Profile items]
@@ -449,6 +475,48 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/ProfileItem' }
+    ProfileExport:
+      type: object
+      additionalProperties: false
+      required: [items, snapshots, searchCriteriaVersions]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ProfileItem' }
+        snapshots:
+          type: array
+          items: { $ref: '#/components/schemas/ProfileSnapshot' }
+        searchCriteriaVersions:
+          type: array
+          items: { $ref: '#/components/schemas/ExportedSearchCriteria' }
+    ExportedSearchCriteria:
+      type: object
+      additionalProperties: false
+      required: [criteriaVersionId, version, state, criteria, schedule, createdAt]
+      properties:
+        criteriaVersionId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        state: { type: string, enum: [active, paused] }
+        criteria:
+          type: object
+          additionalProperties: false
+          required: [targetRoles, locations, remotePolicy, contractTypes, exclusions, minimumScore]
+          properties:
+            targetRoles: { type: array, minItems: 1, maxItems: 20, items: { type: string } }
+            locations: { type: array, minItems: 1, maxItems: 20, items: { type: string } }
+            remotePolicy: { type: string, enum: [remote, hybrid, onsite, any] }
+            contractTypes: { type: array, minItems: 1, maxItems: 10, items: { type: string } }
+            exclusions: { type: array, maxItems: 30, items: { type: string } }
+            minimumScore: { type: integer, minimum: 0, maximum: 100 }
+        schedule:
+          type: object
+          additionalProperties: false
+          required: [timezone, windowStart, windowEnd]
+          properties:
+            timezone: { type: string }
+            windowStart: { type: string, pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$' }
+            windowEnd: { type: string, pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$' }
+        createdAt: { type: string, format: date-time }
     Problem:
       type: object
       additionalProperties: false
