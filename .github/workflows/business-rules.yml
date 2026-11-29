@@ -58,3 +58,5 @@ jobs:
         working-directory: acceptance-tests
       - run: npm run test:application-follow-up
         working-directory: acceptance-tests
+      - run: npm run test:telegram-workflow
+        working-directory: acceptance-tests

@@ -56,12 +56,108 @@ paths:
           description: A dependency returned an invalid response.
         '503':
           description: A transient dependency failure exhausted the retry limit or the history exceeded the page limit.
+  /webhook/v1/telegram-notifications:
+    post:
+      operationId: dispatchTelegramNotification
+      summary: Dispatch an owned recommendation notification through Telegram
+      description: Private relay command. Communication checks the forwarded owner token, current opt-in and timing and grants a single eligible send. Repeat with the same request ID to read progress or resume at retryAt.
+      security:
+        - workflowKey: []
+          oidc: []
+      parameters:
+        - name: X-Correlation-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [requestId]
+              properties:
+                requestId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Final Telegram outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [state]
+                properties:
+                  state: { enum: [delivered, failed, uncertain] }
+        '202':
+          description: A send is in progress or the provider supplied a later retry time.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    additionalProperties: false
+                    required: [state]
+                    properties:
+                      state: { const: sending }
+                  - type: object
+                    additionalProperties: false
+                    required: [state, retryAt]
+                    properties:
+                      state: { const: retry_scheduled }
+                      retryAt: { type: string, format: date-time }
+        '400':
+          description: Invalid dispatch command, bearer or correlation header format.
+        '401':
+          description: Invalid owner bearer.
+        '403':
+          description: Missing ingress credential or required service permission.
+        '404':
+          description: No owned delivery request.
+        '409':
+          description: The request is ineligible or deferred by the current notification policy.
+        '503':
+          description: Communication is unavailable, its result could not be recorded, or the workflow is misconfigured.
+  /webhook/v1/telegram-bot-updates:
+    post:
+      operationId: receiveTelegramBotUpdate
+      summary: Receive a private Telegram bot start
+      description: Telegram sends the Bot API Update object. The workflow only handles a private start from its chat owner.
+      security:
+        - telegramWebhookKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Telegram Bot API Update.
+      responses:
+        '200':
+          description: The update was acknowledged.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [state]
+                properties:
+                  state: { enum: [ignored, code_sent, code_delivery_unconfirmed] }
+        '403':
+          description: Invalid Telegram ingress credential.
+        '503':
+          description: The challenge service or required runtime configuration is unavailable.
 components:
   securitySchemes:
     workflowKey:
       type: apiKey
       in: header
       name: X-CareerOS-Workflow-Key
+    telegramWebhookKey:
+      type: apiKey
+      in: header
+      name: X-Telegram-Bot-Api-Secret-Token
     oidc:
       type: openIdConnect
       openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration

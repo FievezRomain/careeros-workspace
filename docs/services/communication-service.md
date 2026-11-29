@@ -54,7 +54,16 @@ person confirms the one-time code within ten minutes and can revoke the
 active association. The delivery request is readable only by an owned
 consumer with current consent and linkage, when the request is due. Its
 payload contains the routing destination and a small reference to the
-CareerOS notification. V1-053 implements actual Telegram delivery.
+CareerOS notification.
+
+The trusted relay must obtain a one-time claim to send. Communication
+rechecks consent, linkage and timing before each grant. The relay reports
+the result for that claim. An already recorded result can be replayed safely.
+The person's in-app history shows successful, failed or uncertain delivery.
+Only an explicit provider rate limit enables a later attempt, up to three
+attempts for a request. The service keeps the attempt ledger without the
+destination or message text. See the
+[Communication API](../../contracts/openapi/communication/v1/openapi.yaml).
 
 ## Shared rules
 

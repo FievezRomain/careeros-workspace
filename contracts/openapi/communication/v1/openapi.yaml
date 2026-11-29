@@ -577,6 +577,90 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
+  /v1/internal/notification-delivery-requests/{requestId}/claims:
+    post:
+      operationId: claimNotificationDelivery
+      summary: Claim one due Telegram notification attempt
+      description: The first successful claim includes the private destination and expires two minutes after issue. A repeat shows progress without a new grant. A reported rate limit permits a new attempt only at or after its retry time and while delivery remains eligible.
+      security:
+        - oidc: ['notifications:delivery:write']
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: A one-time grant or the current progress.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/NotificationDeliveryGrant'
+                  - $ref: '#/components/schemas/NotificationDeliveryProgress'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/internal/notification-delivery-requests/{requestId}/claims/{claimId}/result:
+    post:
+      operationId: reportNotificationDeliveryResult
+      summary: Record a result for the exact owned claim
+      description: The same result is safe to replay. A changed result for the same claim returns 409. At most three attempts are allowed and only an explicit provider rate limit enables a new attempt.
+      security:
+        - oidc: ['notifications:delivery:write']
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: claimId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationDeliveryResult'
+      responses:
+        '200':
+          description: The recorded result of this claim.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDeliveryProgress'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
   /v1/internal/telegram-link-challenges:
     post:
       operationId: startTelegramLink
@@ -594,6 +678,9 @@ paths:
         '201':
           description: A single-use code for the private chat.
           headers:
+            Idempotency-Replayed:
+              description: Present when replaying a successful private start.
+              schema: { type: string, const: 'true' }
             X-Correlation-ID:
               $ref: '#/components/headers/Correlation'
           content:
@@ -778,7 +865,7 @@ components:
         reason: { const: new_matching_opportunity }
         targetPath: { type: string, format: uri-reference }
         availableAt: { type: string, format: date-time }
-        telegramState: { enum: [disabled, link_required, pending, unavailable] }
+        telegramState: { enum: [disabled, link_required, pending, unavailable, sending, retry_scheduled, delivered, failed, uncertain] }
         deliveryRequestId: { type: [string, 'null'], format: uuid }
     NotificationDeliveryRequest:
       type: object
@@ -792,6 +879,43 @@ components:
         targetPath: { type: string, format: uri-reference }
         notificationCount: { type: integer, minimum: 1 }
         availableAt: { type: string, format: date-time }
+    NotificationDeliveryGrant:
+      type: object
+      additionalProperties: false
+      required: [state, claimId, attempt, expiresAt, request]
+      properties:
+        state: { const: granted }
+        claimId: { type: string, format: uuid }
+        attempt: { type: integer, minimum: 1, maximum: 3 }
+        expiresAt: { type: string, format: date-time }
+        request:
+          $ref: '#/components/schemas/NotificationDeliveryRequest'
+    NotificationDeliveryProgress:
+      type: object
+      additionalProperties: false
+      required: [state, retryAt]
+      properties:
+        state: { enum: [sending, retry_scheduled, delivered, failed, uncertain] }
+        retryAt: { type: [string, 'null'], format: date-time }
+    NotificationDeliveryResult:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [outcome, providerMessageId]
+          properties:
+            outcome: { const: delivered }
+            providerMessageId: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        - type: object
+          additionalProperties: false
+          required: [outcome]
+          properties:
+            outcome: { enum: [failed, uncertain] }
+        - type: object
+          additionalProperties: false
+          required: [outcome, retryAfterSeconds]
+          properties:
+            outcome: { const: rate_limited }
+            retryAfterSeconds: { type: integer, minimum: 1, maximum: 86400 }
     TelegramBotStart:
       type: object
       additionalProperties: false
