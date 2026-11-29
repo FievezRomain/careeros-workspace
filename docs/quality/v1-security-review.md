@@ -35,6 +35,10 @@ Use the private reporting channel for detailed findings. [Security policy](../..
   failure checks cover a normal authenticated API request and a failed migration
   at startup in each service. The requests return a correlated `503` and the
   response and service logs omit SQL statements, parameters and driver details.
+  Each of these services uses one persistence engine factory for requests and
+  migrations. Service CI rejects direct SQLAlchemy engine construction in
+  production code outside that factory. Tests verify that bound values stay
+  out of SQLAlchemy logs even when engine logging is enabled.
   The persistence finding remains open pending coverage of other process
   entry points and verification in the target environment, including traces and
   collected logs.
