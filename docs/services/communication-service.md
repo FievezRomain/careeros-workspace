@@ -14,6 +14,17 @@ The version digest covers the full message that the person reviews.
 Creation and preview leave the message in draft. The draft endpoints are documented in the
 [Communication Draft API](../../contracts/openapi/communication/v1/openapi.yaml).
 
+## Message data export
+
+`GET /v1/message-drafts/export` requires `messages:drafts:read`. It pages through
+owned draft versions with their original previews, approval receipts and delivery
+receipts. The response uses `Cache-Control: no-store`. Pass the returned
+`nextAfter` fields as `afterDraftId` and `afterVersion`. A null cursor marks the
+last page. The default page size is 50 and the maximum is 100. API state for
+notification preferences, history and Telegram association remains available
+through their dedicated read endpoints.
+[BR-COM-019 and BR-ACC-003](../business-rules/catalog.md)
+
 ## V1 approved in-app delivery
 
 The first delivery adapter places an approved `in_app` message in the

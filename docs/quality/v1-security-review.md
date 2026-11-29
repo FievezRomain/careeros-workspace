@@ -42,6 +42,10 @@ Use the private reporting channel for detailed findings. [Security policy](../..
   and status history. The V1 journey checks the exact receipts, application-bound
   cursors and account and tenant isolation.
   [Application data export](../services/application-service.md#application-data-export)
+- Communication now exports owned draft versions and their existing approval and
+  delivery receipts. The V1 journey verifies exact content and rejects cursors
+  from other accounts and tenants.
+  [Message data export](../services/communication-service.md#message-data-export)
 
 - Profile, Job, Matching and Resume now hide SQLAlchemy bind parameters and handle
   persistence exceptions at the HTTP and service startup boundaries. Synthetic
