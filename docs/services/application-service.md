@@ -51,6 +51,15 @@ at their own locations. Migration 0003 adds the history table to the owned
 database. Rollback to `--to-approvals` removes manual history while
 preserving applications and approval receipts.
 
+## Application data export
+
+An account export can enumerate the owned application list, status history and
+retained package approvals through the Application API.
+`GET /v1/applications/{applicationId}/approvals` requires `applications:read`.
+Pages use `pageSize` and the returned `page.nextCursor`, which is scoped to that
+application and owner. The response uses `Cache-Control: no-store`.
+[BR-APP-012 and BR-ACC-003](../business-rules/catalog.md)
+
 ## Shared rules
 
 - Version all public contracts.
