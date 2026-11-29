@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: CareerOS Communication Draft API
-  version: 1.1.0
+  version: 1.2.0
   description: Create and preview immutable versions of owned text message drafts.
   license:
     name: Apache-2.0
@@ -361,6 +361,129 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
+  /v1/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Read the authenticated account's notification preferences
+      security:
+        - oidc: ['notifications:preferences:read']
+      responses:
+        '200':
+          $ref: '#/components/responses/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateNotificationPreferences
+      summary: Replace the authenticated account's notification preferences
+      description: >
+        An unchanged settings request returns the existing revision. Changing the
+        settings requires the current revision. Enabling Telegram requires
+        explicit opt-in, and Telegram delivery requires a separate active link.
+      security:
+        - oidc: ['notifications:preferences:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationPreferences'
+      responses:
+        '200':
+          $ref: '#/components/responses/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/internal/notification-plans:
+    post:
+      operationId: registerNotificationPlan
+      summary: Register or replay an owned notification routing plan
+      description: >
+        An owner-bound internal caller submits a minimized candidate. The event ID
+        is the idempotency key. Scheduling uses the service clock, while equivalent
+        activities are grouped by occurrence times within fifteen minutes.
+      security:
+        - oidc: ['notifications:plans:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationCandidate'
+      responses:
+        '201':
+          description: Original plan or its replay.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+            Idempotency-Replayed:
+              description: Present with value true when the event is replayed.
+              schema:
+                type: string
+                const: 'true'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/internal/notification-plans/{eventId}:
+    get:
+      operationId: getEffectiveNotificationPlan
+      summary: Read the current routing policy for a recorded candidate
+      description: >
+        Reads current preferences before dispatch. Disabled channels and categories
+        are excluded, and current quiet hours can defer the plan. Telegram also
+        requires a verified active link managed by the delivery consumer.
+      security:
+        - oidc: ['notifications:plans:read']
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Original plan and the current permitted channels and time.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EffectiveNotificationPlan'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
 components:
   parameters:
     DraftId:
@@ -391,6 +514,15 @@ components:
         type: string
         format: uuid
   responses:
+    NotificationPreferences:
+      description: The owned notification settings and current consent.
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/Correlation'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/NotificationPreferences'
     Problem:
       description: The owned draft operation could not be completed.
       headers:
@@ -415,6 +547,145 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [revision, settings, updatedAt, telegramConsentedAt]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        settings:
+          $ref: '#/components/schemas/NotificationSettings'
+        updatedAt: { type: [string, 'null'], format: date-time }
+        telegramConsentedAt: { type: [string, 'null'], format: date-time }
+    UpdateNotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision, settings]
+      properties:
+        expectedRevision: { type: integer, minimum: 0 }
+        settings:
+          $ref: '#/components/schemas/NotificationSettings'
+        confirmTelegramOptIn: { type: boolean, default: false }
+    NotificationSettings:
+      type: object
+      additionalProperties: false
+      required: [categories, channels, timezone, quietHours, digest]
+      properties:
+        categories:
+          type: object
+          additionalProperties: false
+          required: [relevantOpportunities, applicationUpdates, followUps]
+          properties:
+            relevantOpportunities: { type: boolean }
+            applicationUpdates: { type: boolean }
+            followUps: { type: boolean }
+        channels:
+          type: object
+          additionalProperties: false
+          required: [inApp, telegram]
+          properties:
+            inApp: { type: boolean }
+            telegram: { type: boolean }
+        timezone:
+          description: IANA time zone used for quiet hours and the daily digest.
+          type: string
+          minLength: 1
+          maxLength: 100
+        quietHours:
+          type: [object, 'null']
+          additionalProperties: false
+          description: Local interval with distinct times. A later start crosses midnight.
+          required: [start, end]
+          properties:
+            start:
+              $ref: '#/components/schemas/NotificationWallTime'
+            end:
+              $ref: '#/components/schemas/NotificationWallTime'
+        digest:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [mode]
+              properties:
+                mode: { const: immediate }
+            - type: object
+              additionalProperties: false
+              required: [mode, at]
+              properties:
+                mode: { const: daily }
+                at:
+                  $ref: '#/components/schemas/NotificationWallTime'
+    NotificationWallTime:
+      type: string
+      pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'
+    NotificationCandidate:
+      type: object
+      additionalProperties: false
+      required: [eventId, category, subjectId, equivalenceId, occurredAt]
+      properties:
+        eventId: { type: string, format: uuid }
+        category:
+          enum: [relevant_opportunities, application_updates, follow_ups]
+        subjectId:
+          description: Related owned opportunity or application UUID from the trusted source.
+          type: string
+          format: uuid
+        equivalenceId:
+          description: Stable producer-provided UUID for equivalent changes to the same subject.
+          type: string
+          format: uuid
+        occurredAt: { type: string, format: date-time }
+    NotificationPlan:
+      type: object
+      additionalProperties: false
+      required: [candidate, preferencesRevision, recordedAt, correlationId, outcome]
+      properties:
+        candidate:
+          $ref: '#/components/schemas/NotificationCandidate'
+        preferencesRevision: { type: integer, minimum: 0 }
+        recordedAt: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+        outcome:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [status, reason]
+              properties:
+                status: { const: suppressed }
+                reason: { enum: [category_disabled, channels_disabled] }
+            - type: object
+              additionalProperties: false
+              required: [status, plannedEventId]
+              properties:
+                status: { const: grouped }
+                plannedEventId: { type: string, format: uuid }
+            - type: object
+              additionalProperties: false
+              required: [status, channels, availableAt, digestId, telegramLinkRequired]
+              properties:
+                status: { const: scheduled }
+                channels:
+                  $ref: '#/components/schemas/NotificationChannels'
+                availableAt: { type: string, format: date-time }
+                digestId: { type: [string, 'null'], format: uuid }
+                telegramLinkRequired: { type: boolean }
+    NotificationChannels:
+      type: array
+      uniqueItems: true
+      items:
+        enum: [in_app, telegram]
+    EffectiveNotificationPlan:
+      type: object
+      additionalProperties: false
+      required: [plan, currentRevision, channels, availableAt, telegramLinkRequired]
+      properties:
+        plan:
+          $ref: '#/components/schemas/NotificationPlan'
+        currentRevision: { type: integer, minimum: 0 }
+        channels:
+          $ref: '#/components/schemas/NotificationChannels'
+        availableAt: { type: [string, 'null'], format: date-time }
+        telegramLinkRequired: { type: boolean }
     Version:
       type: integer
       minimum: 1
