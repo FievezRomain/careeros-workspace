@@ -34,6 +34,10 @@ Use the private reporting channel for detailed findings. [Security policy](../..
   criteria history. The V1 acceptance journey verifies both ownership dimensions and
   rejects callers without the required scope. The account-wide finding remains open.
   [Profile export](../services/profile-service.md#profile-data-export)
+- Resume now lists owned versions across resumes, with provenance, approval receipts
+  and authenticated paths for available PDF and DOCX artifacts. The V1 journey verifies
+  the files' checksums and denies access across account and tenant boundaries.
+  [Resume account export](../services/resume-service.md#resume-account-export)
 
 - Profile, Job, Matching and Resume now hide SQLAlchemy bind parameters and handle
   persistence exceptions at the HTTP and service startup boundaries. Synthetic

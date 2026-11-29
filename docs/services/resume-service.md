@@ -33,6 +33,19 @@ format, opaque object key, byte size and SHA-256 of the declared artifacts.
   Artifact rendering, object storage access and external-use approval are
   separate capabilities.
 
+## Resume account export
+
+`GET /v1/resumes/export` lists owned versions across the authenticated account
+and tenant. It requires `resume:versions:read` and returns private pages of
+versions, provenance, approval receipts and integrity metadata. The relative
+download paths use the existing authenticated PDF and DOCX endpoint. The
+manifest excludes storage object keys and idempotency keys.
+
+The default page size is 50, with a maximum of 100. Continue with
+`afterResumeId` and `afterVersion` from `nextAfter`. Both values must be present
+together. The generated OpenAPI at `/openapi.json` documents the response.
+[BR-RES-011 and BR-ACC-003](../business-rules/catalog.md)
+
 ## V1 grounded resume drafts
 
 `POST /v1/resume-drafts` builds structured draft entries from confirmed facts in
