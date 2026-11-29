@@ -4,7 +4,12 @@ Local development and deployment configuration without secrets.
 
 Repository: https://github.com/FievezRomain/careeros-infrastructure
 
-Initial scope: Docker Compose, health checks, local networks, reverse proxy and observability. Idempotent install, migration, backup and restore scripts can be added when needed; heavier orchestration is introduced only when justified.
+Infrastructure provides the Docker Compose stacks, local networks, ingress and
+health checks. V1 recovery uses a coordinated cold snapshot of the
+service-owned PostgreSQL data, the Keycloak database, the artifact store and
+the message broker. The Infrastructure CI rehearses recovery into fresh
+projects and verifies database ownership, artifact integrity, identity and
+durable broker state. [V1 backup and restore runbook](https://github.com/FievezRomain/careeros-infrastructure/blob/main/docs/backup-restore.md)
 
 ## Shared rules
 
