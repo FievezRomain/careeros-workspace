@@ -41,9 +41,20 @@ carry opaque references and timing information. At dispatch, the consumer
 uses current preferences to exclude disabled channels or defer sending.
 Telegram additionally requires verified account linkage.
 
-V1-052 owns the Matching subscription, in-app notification history and
-Telegram account linking. The `recommendation.created.v1` source supplies
-the owner, event, occurrence and opportunity references for that story.
+## V1 recommendation history and Telegram association
+
+Communication reads the account's append-only Matching outbox through an
+authenticated relay. It applies preference policy, records the history
+entry and advances the relay offset in one transaction. The owned history
+exposes the reason and a link to the pinned offer on or after the planned
+time.
+
+Telegram linking starts after a trusted private bot command. A signed-in
+person confirms the one-time code within ten minutes and can revoke the
+active association. The delivery request is readable only by an owned
+consumer with current consent and linkage, when the request is due. Its
+payload contains the routing destination and a small reference to the
+CareerOS notification. V1-053 implements actual Telegram delivery.
 
 ## Shared rules
 
