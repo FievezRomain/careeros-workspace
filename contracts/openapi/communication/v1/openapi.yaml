@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: CareerOS Communication Draft API
-  version: 1.2.0
+  version: 1.3.0
   description: Create and preview immutable versions of owned text message drafts.
   license:
     name: Apache-2.0
@@ -484,6 +484,205 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
+  /v1/internal/recommendation-notifications/sync:
+    post:
+      operationId: syncRecommendationNotifications
+      summary: Consume one page from the owned recommendation outbox
+      description: The same owner-bound token also needs matching:recommendations:deliver. Validated events, history and the append-only offset commit in one transaction. The result can indicate another page may be present.
+      security:
+        - oidc: ['notifications:recommendations:sync', 'matching:recommendations:deliver']
+      responses:
+        '200':
+          description: Owned progress and delivery request references.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationNotificationSync'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/notifications:
+    get:
+      operationId: listNotificationHistory
+      summary: List due notifications for the authenticated account
+      description: Rows are ordered by availability descending and notification UUID descending. A cursor belongs to the same tenant and account.
+      security:
+        - oidc: ['notifications:history:read']
+      parameters:
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The owned notification history page.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationHistory'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/internal/notification-delivery-requests/{requestId}:
+    get:
+      operationId: getNotificationDeliveryRequest
+      summary: Read an owned due delivery request after checking current policy
+      description: The account must still have active consent and the same verified association. A request is unavailable before its effective delivery window, after opt-out or after revocation.
+      security:
+        - oidc: ['notifications:delivery:read']
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The minimized provider-neutral delivery request.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDeliveryRequest'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/internal/telegram-link-challenges:
+    post:
+      operationId: startTelegramLink
+      summary: Issue a challenge from a verified private bot start
+      description: Reserved for the trusted bot integration. It can replay the same unexpired private start and receive the same code. The code is valid for ten minutes.
+      security:
+        - oidc: ['notifications:telegram:bot']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramBotStart'
+      responses:
+        '201':
+          description: A single-use code for the private chat.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramChallenge'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/telegram-link/confirm:
+    post:
+      operationId: confirmTelegramLink
+      summary: Confirm the private bot code as the signed-in owner
+      security:
+        - oidc: ['notifications:telegram:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmTelegramLink'
+      responses:
+        '200':
+          description: The confirmed association status.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramLinkStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/telegram-link:
+    get:
+      operationId: getTelegramLink
+      summary: Read the authenticated account's association status
+      security:
+        - oidc: ['notifications:telegram:read']
+      responses:
+        '200':
+          description: The association status without private routing details.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramLinkStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: revokeTelegramLink
+      summary: Revoke the authenticated account's Telegram association
+      security:
+        - oidc: ['notifications:telegram:write']
+      responses:
+        '204':
+          description: The association has been revoked.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
 components:
   parameters:
     DraftId:
@@ -547,6 +746,82 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    RecommendationNotificationSync:
+      type: object
+      additionalProperties: false
+      required: [processed, notificationsCreated, nextOffset, mayHaveMore, deliveryRequestIds]
+      properties:
+        processed: { type: integer, minimum: 0, maximum: 50 }
+        notificationsCreated: { type: integer, minimum: 0, maximum: 50 }
+        nextOffset: { type: integer, minimum: 0 }
+        mayHaveMore: { type: boolean }
+        deliveryRequestIds:
+          type: array
+          uniqueItems: true
+          items: { type: string, format: uuid }
+    NotificationHistory:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationNotification'
+        nextCursor: { type: [string, 'null'], format: uuid }
+    RecommendationNotification:
+      type: object
+      additionalProperties: false
+      required: [notificationId, reason, targetPath, availableAt, telegramState, deliveryRequestId]
+      properties:
+        notificationId: { type: string, format: uuid }
+        reason: { const: new_matching_opportunity }
+        targetPath: { type: string, format: uri-reference }
+        availableAt: { type: string, format: date-time }
+        telegramState: { enum: [disabled, link_required, pending, unavailable] }
+        deliveryRequestId: { type: [string, 'null'], format: uuid }
+    NotificationDeliveryRequest:
+      type: object
+      additionalProperties: false
+      required: [requestId, channel, recipientReference, reason, targetPath, notificationCount, availableAt]
+      properties:
+        requestId: { type: string, format: uuid }
+        channel: { const: telegram }
+        recipientReference: { type: string }
+        reason: { const: new_matching_opportunity }
+        targetPath: { type: string, format: uri-reference }
+        notificationCount: { type: integer, minimum: 1 }
+        availableAt: { type: string, format: date-time }
+    TelegramBotStart:
+      type: object
+      additionalProperties: false
+      required: [updateId, chatId, senderId, chatType]
+      properties:
+        updateId: { type: integer, minimum: 0, maximum: 9223372036854775807 }
+        chatId: { type: integer, minimum: 1, maximum: 4503599627370495 }
+        senderId: { type: integer, minimum: 1, maximum: 4503599627370495 }
+        chatType: { const: private }
+    TelegramChallenge:
+      type: object
+      additionalProperties: false
+      required: [code, expiresAt]
+      properties:
+        code: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        expiresAt: { type: string, format: date-time }
+    ConfirmTelegramLink:
+      type: object
+      additionalProperties: false
+      required: [code, confirmed]
+      properties:
+        code: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        confirmed: { const: true }
+    TelegramLinkStatus:
+      type: object
+      additionalProperties: false
+      required: [linked, linkedAt]
+      properties:
+        linked: { type: boolean }
+        linkedAt: { type: [string, 'null'], format: date-time }
     NotificationPreferences:
       type: object
       additionalProperties: false

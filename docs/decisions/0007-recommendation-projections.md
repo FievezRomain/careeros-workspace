@@ -19,4 +19,9 @@ and the outgoing intent atomically. `com.careeros.recommendation.created.v1` is 
 CloudEvent for an inactive-to-active transition. A deployment relay reads the
 owned outbox and forwards that event on `recommendation.created.v1`. Delivery is
 at least once and downstream consumers deduplicate by event ID. Channel delivery
-and preference checks are owned by the notification workflow.
+and preference checks are owned by Communication and its delivery workflow.
+
+V1-052 consumes the owned outbox directly through the versioned Matching
+API. Communication advances an account-scoped offset in the transaction
+that records notification plans and owned history. This reuses the existing
+append-only ordering and allows the relay to retry without duplicates.
