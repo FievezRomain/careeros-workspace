@@ -22,6 +22,8 @@ git submodule update --init --recursive
 - [Architecture decisions](docs/decisions/)
 - [Python service quality baseline](docs/quality/python-service-baseline.md)
 - [V1 security review](docs/quality/v1-security-review.md)
+- [V1 release checklist](docs/product/v1-release-checklist.md)
+- [Run CareerOS locally](https://github.com/FievezRomain/careeros-infrastructure/blob/main/docs/local-v1.md)
 
 Business rules describe observable product behavior without implementation details. The `careeros-acceptance-tests` repository provides their executable cross-service traceability and V1 non-regression gate.
 
