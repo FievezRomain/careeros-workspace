@@ -90,3 +90,32 @@ jobs:
       - name: Run the V1 journey
         run: npm run test:v1-journey
         working-directory: acceptance-tests
+
+  local-v1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: services/profile-service/.python-version
+      - name: Start PostgreSQL, Keycloak and storage
+        working-directory: infrastructure
+        run: |
+          python scripts/bootstrap_local.py
+          docker compose --env-file infra/dependencies/.env -f infra/dependencies/compose.local.yml up -d --wait
+          docker compose --env-file infra/keycloak/.env -f infra/keycloak/compose.local.yml up -d --wait
+          curl -fsS --retry 45 --retry-all-errors --retry-delay 2 --max-time 5 \
+            http://localhost:8081/realms/careeros/.well-known/openid-configuration >/dev/null
+          node scripts/provision-local-keycloak.mjs --v1
+      - name: Build and start the local application
+        working-directory: infrastructure
+        run: docker compose --env-file infra/dependencies/.env -f infra/application/compose.local.yml up -d --build --wait --wait-timeout 240
+      - name: Verify Web sign-in and API access
+        working-directory: infrastructure
+        run: node tests/local-v1-auth.mjs

@@ -11,6 +11,8 @@ the message broker. The Infrastructure CI rehearses recovery into fresh
 projects and verifies database ownership, artifact integrity, identity and
 durable broker state. [V1 backup and restore runbook](https://github.com/FievezRomain/careeros-infrastructure/blob/main/docs/backup-restore.md)
 
+The [local Compose setup](https://github.com/FievezRomain/careeros-infrastructure/blob/main/docs/local-v1.md) builds the services and Web app from their pinned Workspace sources and starts n8n alongside the existing development stacks.
+
 ## Shared rules
 
 - Version all public contracts.
