@@ -31,6 +31,23 @@ retries transient dependency failures twice with the same idempotency key and
 surfaces either the receipt or a bounded failure response. Configuration is
 documented in the Automation repository's service overview.
 
+## V1-053 Telegram recommendation notifications
+
+The [private dispatch webhook](../../contracts/openapi/automation/v1/openapi.yaml)
+accepts an owned delivery request ID. Communication authorizes the attempt
+against the current notification preferences and stores the result. n8n
+sends only the notification reason and CareerOS link to the verified chat.
+An explicit Telegram rate limit can trigger up to two additional attempts,
+each with a fresh Communication claim. The caller resumes longer delays at
+the returned retry time. Ambiguous provider responses remain visible in
+CareerOS as uncertain.
+
+The bot webhook accepts Telegram's authenticated private start and sends
+the link challenge to that chat. The person confirms it from their
+signed-in CareerOS account. Both exports ship inactive and use runtime
+credentials. Configuration is documented in the Automation repository's
+`docs/v1-053-runbook.md`.
+
 ## V1-056 daily discovery
 
 - `v1-056-profile-search-projection.json` consumes
