@@ -30,6 +30,11 @@ Use the private reporting channel for detailed findings. [Security policy](../..
 
 ## Verification
 
+- Profile now provides a private export of its owned facts, retained snapshots and search
+  criteria history. The V1 acceptance journey verifies both ownership dimensions and
+  rejects callers without the required scope. The account-wide finding remains open.
+  [Profile export](../services/profile-service.md#profile-data-export)
+
 - Profile, Job, Matching and Resume now hide SQLAlchemy bind parameters and handle
   persistence exceptions at the HTTP and service startup boundaries. Synthetic
   failure checks cover a normal authenticated API request and a failed migration
