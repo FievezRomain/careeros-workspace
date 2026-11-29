@@ -32,6 +32,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
     post:
       tags: [Profile items]
       security:
@@ -59,6 +60,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
   /v1/profile/items/{itemId}:
     parameters:
       - $ref: '#/components/parameters/ItemId'
@@ -79,6 +81,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
     put:
       tags: [Profile items]
       security:
@@ -103,6 +106,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
     delete:
       tags: [Profile items]
       security:
@@ -117,6 +121,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
   /v1/profile/items/{itemId}/confirmation:
     parameters:
       - $ref: '#/components/parameters/ItemId'
@@ -138,6 +143,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
   /v1/profile/snapshots:
     post:
       tags: [Profile snapshots]
@@ -163,6 +169,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
   /v1/profile/snapshots/{snapshotId}:
     parameters:
       - $ref: '#/components/parameters/SnapshotId'
@@ -183,6 +190,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/PersistenceUnavailable' }
 components:
   securitySchemes:
     oidc:
@@ -230,6 +238,14 @@ components:
       description: Relative location of the created item.
       schema: { type: string }
   responses:
+    PersistenceUnavailable:
+      description: The data store is temporarily unavailable.
+      headers:
+        X-Correlation-ID:
+          schema: { type: string }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     InvalidRequest:
       description: Required idempotency metadata is missing or malformed.
       content:

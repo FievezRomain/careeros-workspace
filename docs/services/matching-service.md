@@ -4,6 +4,10 @@ Explainable ranking of profile/job snapshot pairs.
 
 Repository: https://github.com/FievezRomain/careeros-matching-service
 
+Recommendation storage failures handled by the HTTP adapter return a `503` problem with code
+`PERSISTENCE_UNAVAILABLE` and the request's correlation ID. The persistence
+warning includes the correlation ID and omits SQL statements, parameters and driver details.
+
 ## V1-023 deterministic scoring
 
 `POST /v1/internal/matches/score` evaluates one confirmed profile snapshot and

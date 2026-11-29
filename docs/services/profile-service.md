@@ -4,6 +4,10 @@ Canonical verified professional profile and preferences.
 
 Repository: https://github.com/FievezRomain/careeros-profile-service
 
+Storage failures handled by the HTTP adapter return a `503` problem with code
+`PERSISTENCE_UNAVAILABLE` and the request's correlation ID. The persistence
+warning includes the correlation ID and omits SQL statements, parameters and driver details.
+
 ## Shared rules
 
 - Version all public contracts.
