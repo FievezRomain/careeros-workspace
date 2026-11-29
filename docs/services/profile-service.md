@@ -45,6 +45,21 @@ Resume and matching consumers may adopt snapshot identifiers only after the prod
 they must continue to accept the existing live-profile contract during that rollout. No consumer
 may read the profile database or reconstruct provenance outside this service.
 
+## Match event feed
+
+`GET /v1/internal/profile/match-events` requires the owner-bound
+`profile:match-events:read` scope. It reads committed events in position order
+for the authenticated account and tenant. Store the last successfully handled
+position and pass it as `after` on the next read. Replaying a position returns
+the same retained events. Read up to 100 events per page, with a default of 50.
+The feed uses `Cache-Control: no-store` and contains the existing minimum event
+payload.
+
+Positions are allocated in the same transaction as the profile change so that
+a concurrent write cannot appear behind a saved cursor. The migration assigns
+positions to retained events before appending new ones.
+[BR-PRO-012](../business-rules/catalog.md)
+
 ## V1 automatic-search boundary
 
 - The service owns an authenticated person's automatic-search criteria, state and immutable
