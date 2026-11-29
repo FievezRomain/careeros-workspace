@@ -32,6 +32,8 @@ jobs:
         working-directory: apps/web
       - run: npm run test:resume-ats-ui
         working-directory: acceptance-tests
+      - run: npm run test:application-pipeline
+        working-directory: acceptance-tests
       - uses: actions/setup-python@v5
         with:
           python-version-file: services/application-service/.python-version

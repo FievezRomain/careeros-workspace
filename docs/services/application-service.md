@@ -6,8 +6,9 @@ Repository: https://github.com/FievezRomain/careeros-application-service
 
 ## V1 draft registry and lifecycle
 
-The Application service creates and reads owned drafts through its versioned
-API. Draft creation verifies the immutable opportunity version with the Job
+The Application service creates, lists and reads owned drafts through its versioned
+API. The pipeline lists owned applications newest first with a continuation
+cursor and an optional filter for the exact opportunity version. Draft creation verifies the immutable opportunity version with the Job
 API and records its opportunity group. Another active application in the same
 group requires explicit confirmation. The key and draft are stored together
 in the service-owned PostgreSQL database.
