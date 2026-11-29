@@ -52,5 +52,7 @@ jobs:
         working-directory: acceptance-tests
       - run: npm run test:message-delivery
         working-directory: acceptance-tests
+      - run: npm run test:notification-preferences
+        working-directory: acceptance-tests
       - run: npm run test:application-follow-up
         working-directory: acceptance-tests

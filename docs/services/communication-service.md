@@ -27,6 +27,24 @@ the idempotency key. The caller can read the receipt and, on success,
 retrieve the exact inbox message. Unavailable channels and recipients
 produce a recorded failure with the reason and retry safety.
 
+## V1 notification preferences and policy
+
+A person can control relevant opportunities, application updates and follow-up
+notifications, and choose in-app and Telegram independently. The in-app
+channel starts enabled. Telegram opt-in is recorded explicitly. The person's
+time zone controls quiet hours and the optional daily digest time.
+
+The internal planner records one receipt per source event and groups
+equivalent events within fifteen minutes of each other. Daily digests
+use a group ID for the next allowed local delivery window. The plans
+carry opaque references and timing information. At dispatch, the consumer
+uses current preferences to exclude disabled channels or defer sending.
+Telegram additionally requires verified account linkage.
+
+V1-052 owns the Matching subscription, in-app notification history and
+Telegram account linking. The `recommendation.created.v1` source supplies
+the owner, event, occurrence and opportunity references for that story.
+
 ## Shared rules
 
 - Version all public contracts.
