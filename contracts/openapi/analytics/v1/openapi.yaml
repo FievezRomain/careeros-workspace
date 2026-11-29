@@ -1,0 +1,108 @@
+openapi: 3.1.2
+info:
+  title: CareerOS Analytics API
+  version: 1.0.0
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://analytics.example.invalid
+paths:
+  /v1/internal/lifecycle-events/{eventId}:
+    put:
+      operationId: ingestLifecycleObservation
+      summary: Record one owned versioned lifecycle fact
+      description: >-
+        The relay presents the scope for the envelope type and an owner-bound token.
+        The path must match the envelope ID. The observation and its replay identity
+        commit atomically. Identical effective projections are acknowledged across
+        retries. Rewriting an observation or reusing an application position for a
+        different event returns 409. Application positions may arrive out of order.
+      security:
+        - oidc: ['analytics:recommendations:ingest']
+        - oidc: ['analytics:applications:ingest']
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Correlation-ID
+          in: header
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleEnvelope'
+          application/cloudevents+json:
+            schema:
+              $ref: '#/components/schemas/LifecycleEnvelope'
+      responses:
+        '204':
+          description: The owned fact has been recorded.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+            Idempotency-Replayed:
+              description: Present after an identical effective projection is replayed.
+              schema: { const: 'true' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration
+  headers:
+    Correlation:
+      schema: { type: string, format: uuid }
+  responses:
+    Problem:
+      description: Redacted request or storage failure.
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/Correlation'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Missing or invalid bearer.
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/Correlation'
+        WWW-Authenticate:
+          schema: { const: Bearer }
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    LifecycleEnvelope:
+      oneOf:
+        - $ref: '../../../json-schema/matching/recommendation-created-v1.schema.json'
+        - $ref: '../../../json-schema/application/status-recorded-v1.schema.json'
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance, code, correlationId]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+        code: { type: string }
+        correlationId: { type: string, format: uuid }
