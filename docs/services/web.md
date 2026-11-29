@@ -29,9 +29,29 @@ Repository: https://github.com/FievezRomain/careeros-web
 
 ## Current navigation
 
-The authenticated shell exposes Overview, Profile, Jobs, Resumes and Applications navigation.
+The authenticated shell exposes Overview, Profile, Jobs, Resumes, Applications and Analytics navigation.
 Profile, Jobs and Applications expose their owned records. Resume review opens
 from a recommendation or a linked package receipt.
+
+## V1 analytics dashboard
+
+The authenticated `/app/analytics` route reads
+`GET /v1/analytics/funnel` with `analytics:funnel:read`. The dashboard
+starts with the last 30 UTC calendar days, including today. It submits
+inclusive dates as a start and an exclusive end to Analytics. The owner
+can inspect observed counts and conversion rates with their cohort
+numerator and denominator. The report labels its account scope and UTC
+period.
+
+Unavailable sources and observed zeroes have distinct display states.
+Validated resumes have an unavailable count until Analytics receives a
+validated-resume lifecycle source. The browser reads only the aggregate
+report. Changes of account or period clear the prior figures, and stale or
+denied requests cannot restore them.
+
+Configure `analytics:funnel:read` as a default scope for authorized Web
+access tokens before rollout. Route `/api/analytics` to the Analytics service and strip the
+prefix, or set `VITE_ANALYTICS_API_BASE_URL`.
 
 ## V1 application pipeline
 
