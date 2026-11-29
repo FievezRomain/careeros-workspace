@@ -2,29 +2,18 @@
 
 **Status: publication blocked.** The reviewed security gate remains open. The
 checklist tracks the remaining work needed before publishing `v1.0.0`.
-Individual story issues track their deliveries. The publication work is tracked
-in [V1-047](https://github.com/FievezRomain/careeros-workspace/issues/55).
 [V1 success criteria](../product/v1-development-plan.md#v1-success-criteria) · [Security review](../quality/v1-security-review.md)
 
 | Check | Evidence or remaining work |
 | --- | --- |
 | Synthetic journey, validation and authorization | The pinned `v1-journey` job exercises the service APIs, PDF and DOCX, ATS, approvals, isolation and private funnel. Rerun CI on the exact release commit. [V1-044](https://github.com/FievezRomain/careeros-workspace/pull/121) |
-| Business rules and consequential actions | The canonical coverage gate reports 90 of 101 rules referenced and 11 historical gaps. Approval, replay and notification tests run in Workspace CI. [Business rules](../business-rules/catalog.md) |
+| Business rules and consequential actions | The canonical coverage gate reports 89 of 100 rules referenced and 11 historical gaps. Approval, replay and notification tests run in Workspace CI. [Business rules](../business-rules/catalog.md) |
 | Contracts, documentation and secret scans | Verify the Workspace jobs and the checks for all pinned repository revisions on the release commit. Scan results apply to the checked source revision. [Workspace checks](../../.github/workflows) |
 | Identity and tenant grants | Verify the issuer, actual browser and automation scopes, cross-tenant denial, TLS and administration restrictions on the release environment. The local Keycloak smoke exercises development grants. [Security review](../quality/v1-security-review.md#release-findings) |
-| Account export and deletion | See [account privacy work](#account-privacy-work) for released building blocks and the open export and deletion work. [Security review](../quality/v1-security-review.md#release-findings) |
+| Account export and deletion | Profile, Resume and Application expose owned records for export under `BR-PRO-011`, `BR-RES-011` and `BR-APP-012`. Account-wide export and deletion still require owner-scoped handling of records, artifacts, workflows and audit retention for `BR-ACC-003` and `BR-ACC-004`. [Security review](../quality/v1-security-review.md#release-findings) |
 | Persistence failure redaction | Verify sensitive values stay out of logs, traces and responses when persistence fails. [Security review](../quality/v1-security-review.md#release-findings) |
 | Backup and restore | The single-node rehearsal recovered the four volumes and verified ownership, artifact integrity, Keycloak and RabbitMQ. Rehearse on the planned release topology as part of deployment readiness. [V1-046 CI](https://github.com/FievezRomain/careeros-infrastructure/actions/runs/46278422782/job/141394860835) |
 | Limits and delivery budget | Review all release PRs against the delivery policy and include the changelog and limitations in the release notes. [Delivery policy](../product/v1-development-plan.md#delivery-model) |
-
-## Account privacy work
-
-- [x] Expose owned Profile facts, snapshots and search history (`BR-PRO-011`).
-- [x] Expose owned CV history, approvals and authenticated artifact downloads (`BR-RES-011`).
-- [x] Expose retained application approval receipts alongside drafts and status history (`BR-APP-012`).
-- [x] Expose owned message versions and their approval and delivery receipts (`BR-COM-019`).
-- [ ] Inventory the remaining account data and complete the authenticated archive across services (`BR-ACC-003`).
-- [ ] Implement account-wide deletion with explicit confirmation, documented retention and executable verification (`BR-ACC-004`).
 
 ## Publish after approval
 
