@@ -44,6 +44,11 @@ warning includes the correlation ID and omits SQL statements, parameters and dri
   content creates a new immutable opportunity version and a transactional
   `job.opportunity-version-discovered.v1` outbox event. Failed run claims remain
   retryable and completed commands replay safely.
+- `GET /v1/internal/job/match-events` implements `BR-JOB-008`. With the
+  `jobs:match-events:read` scope, a projector reads committed discovery events
+  for the verified account and tenant in position order. It can resume after the
+  last event it processed. Job generates the position in the same transaction
+  as the opportunity version.
 - [V1-057](../decisions/0006-open-web-discovery.md) adds optional web retrieval via
   the AI gateway. The catalog preserves links awaiting verification and carries
   explicit evidence and resume eligibility on each immutable version.

@@ -1,0 +1,108 @@
+openapi: 3.1.2
+info:
+  title: CareerOS Job discovery event API
+  version: 1.0.0
+  description: Replayable discovery events for the authenticated account and tenant.
+servers:
+  - url: https://job.example.invalid
+tags:
+  - name: Discovery
+paths:
+  /v1/internal/job/match-events:
+    get:
+      tags: [Discovery]
+      operationId: listJobMatchEvents
+      summary: Read committed Job discovery events
+      description: >
+        Save the position of each processed event and pass it as after to resume.
+        A null nextAfter marks the end of the currently visible feed. Each replay
+        retains the same event ID and position.
+      security:
+        - oidc: ['jobs:match-events:read']
+      parameters:
+        - name: after
+          in: query
+          schema: { type: integer, format: int64, minimum: 0, maximum: 9223372036854775807, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: A private page of events in ascending position order.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            X-Correlation-ID:
+              schema: { type: string, minLength: 1, maxLength: 128 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiscoveredVersionEventPage' }
+        '401':
+          description: A valid bearer token is required.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403':
+          description: The dedicated Job event scope is required.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: Invalid feed cursor or page size.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: The data store is temporarily unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration
+  schemas:
+    DiscoveredVersionEventPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextAfter]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [position, event]
+            properties:
+              position: { type: integer, format: int64, minimum: 1 }
+              event: { $ref: '#/components/schemas/DiscoveredVersionEvent' }
+        nextAfter: { type: [integer, 'null'], format: int64, minimum: 1 }
+    DiscoveredVersionEvent:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventType, schemaVersion, occurredAt, correlationId, tenantId, accountId, criteriaVersionId, opportunityId, opportunityVersion, sourceId, sourceExternalId]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string, const: job.opportunity-version-discovered.v1 }
+        schemaVersion: { type: string, const: '1.0' }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, minLength: 1, maxLength: 128 }
+        tenantId: { type: string, format: uuid }
+        accountId: { type: string, format: uuid }
+        criteriaVersionId: { type: string, format: uuid }
+        opportunityId: { type: string, format: uuid }
+        opportunityVersion: { type: integer, minimum: 1 }
+        sourceId: { type: string }
+        sourceExternalId: { type: string }
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, code, correlationId]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string }
+        correlationId: { type: string }
