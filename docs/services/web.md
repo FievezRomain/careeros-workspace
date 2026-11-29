@@ -30,8 +30,25 @@ Repository: https://github.com/FievezRomain/careeros-web
 ## Current navigation
 
 The authenticated shell exposes Overview, Profile, Jobs, Resumes and Applications navigation.
-Profile and Jobs expose their owned records. Resumes and Applications remain
-protected placeholders until their owning V1 stories are delivered.
+Profile, Jobs and Applications expose their owned records. Resume review opens
+from a recommendation or a linked package receipt.
+
+## V1 application pipeline
+
+`/app/applications` lists owned applications with their current status and
+pinned offer. Offer details and the current approved Resume review can open
+the pipeline filtered to that exact opportunity version. The person can
+reuse a matching draft or explicitly confirm a separate application.
+
+The application detail allows the person to approve the exact reviewed
+PDF and pinned offer, then open the immutable receipt. They can record a
+manual status change or correction and explicitly reopen a closed phase.
+Declaring submission requires confirmation of an action already taken
+through the employer's channel.
+
+Route `/api/applications` to the Application service and strip the prefix,
+or set `VITE_APPLICATION_API_BASE_URL`. The web client requests
+`applications:read`, `applications:write` and `applications:approve`.
 
 ## V1 profile onboarding
 
