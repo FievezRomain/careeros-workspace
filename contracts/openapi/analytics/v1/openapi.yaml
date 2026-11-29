@@ -8,6 +8,53 @@ info:
 servers:
   - url: https://analytics.example.invalid
 paths:
+  /v1/analytics/funnel:
+    get:
+      operationId: getOwnedFunnel
+      summary: Read aggregate lifecycle milestones for the signed-in account
+      description: >-
+        Reports first effective milestones and adjacent conversions over a UTC date window.
+        The authenticated tenant and account determine scope. Rates compare ordered
+        milestones for the same applications within the window. Unavailable counts and
+        rates are null.
+      security:
+        - oidc: ['analytics:funnel:read']
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Inclusive UTC start date.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: Exclusive UTC end date, later than the start date.
+          schema: { type: string, format: date }
+        - name: X-Correlation-ID
+          in: header
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The account's aggregate counts and conversion cohort for the requested period.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/Correlation'
+            Cache-Control:
+              schema: { const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Funnel'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
   /v1/internal/lifecycle-events/{eventId}:
     put:
       operationId: ingestLifecycleObservation
@@ -95,6 +142,77 @@ components:
       oneOf:
         - $ref: '../../../json-schema/matching/recommendation-created-v1.schema.json'
         - $ref: '../../../json-schema/application/status-recorded-v1.schema.json'
+    Funnel:
+      type: object
+      additionalProperties: false
+      required: [period, scope, counts, conversions]
+      properties:
+        period:
+          type: object
+          additionalProperties: false
+          required: [from, to]
+          properties:
+            from:
+              type: string
+              format: date
+              description: Inclusive UTC start date.
+            to:
+              type: string
+              format: date
+              description: Exclusive UTC end date.
+        scope:
+          const: owned_lifecycle_observations
+        counts:
+          type: object
+          additionalProperties: false
+          required: [detected, saved, applied, interviewed, offered, accepted]
+          properties:
+            detected:
+              $ref: '#/components/schemas/FunnelCount'
+            saved:
+              $ref: '#/components/schemas/FunnelCount'
+            applied:
+              $ref: '#/components/schemas/FunnelCount'
+            interviewed:
+              $ref: '#/components/schemas/FunnelCount'
+            offered:
+              $ref: '#/components/schemas/FunnelCount'
+            accepted:
+              $ref: '#/components/schemas/FunnelCount'
+        conversions:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/FunnelConversion'
+    FunnelCount:
+      type: [integer, 'null']
+      minimum: 0
+      description: Null means the evidence needed for this count is unavailable.
+    FunnelStage:
+      enum: [detected, saved, applied, interviewed, offered, accepted]
+    FunnelConversion:
+      type: object
+      additionalProperties: false
+      required: [fromStage, toStage, numerator, denominator, rate]
+      properties:
+        fromStage:
+          $ref: '#/components/schemas/FunnelStage'
+        toStage:
+          $ref: '#/components/schemas/FunnelStage'
+        numerator:
+          description: Members of the source cohort who reached the target milestone later during the report period.
+          type: [integer, 'null']
+          minimum: 0
+        denominator:
+          description: First source milestones within the report period.
+          type: [integer, 'null']
+          minimum: 0
+        rate:
+          description: Observed conversion fraction, unavailable without a known cohort and a positive denominator.
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
     Problem:
       type: object
       required: [type, title, status, detail, instance, code, correlationId]

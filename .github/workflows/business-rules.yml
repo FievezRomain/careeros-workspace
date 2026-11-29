@@ -60,6 +60,8 @@ jobs:
         working-directory: services/analytics-service
       - run: npm run test:analytics-ingestion
         working-directory: acceptance-tests
+      - run: npm run test:analytics-funnel
+        working-directory: acceptance-tests
       - run: npm run test:application-follow-up
         working-directory: acceptance-tests
       - run: npm run test:telegram-workflow
