@@ -1,13 +1,51 @@
 openapi: 3.1.2
 info:
-  title: CareerOS Job discovery event API
-  version: 1.0.0
-  description: Replayable discovery events for the authenticated account and tenant.
+  title: CareerOS Job API
+  version: 1.1.0
+  description: Account-scoped opportunity exports and replayable discovery events.
 servers:
   - url: https://job.example.invalid
 tags:
   - name: Discovery
+  - name: Jobs
 paths:
+  /v1/jobs/export:
+    get:
+      operationId: exportOwnedJobVersions
+      tags: [Jobs]
+      summary: Read all versions of owned opportunities
+      security:
+        - oidc: ['jobs:read']
+      parameters:
+        - name: after
+          in: query
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+      responses:
+        '200':
+          description: A private page ordered by opportunity ID.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextAfter]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/OwnedOpportunity' } }
+                  nextAfter: { type: [string, 'null'], format: uuid }
+        '401':
+          description: A valid bearer token is required.
+        '403':
+          description: The jobs read scope is required.
+        '422':
+          description: Invalid export cursor or page limit.
+        '503':
+          description: The data store is temporarily unavailable.
   /v1/internal/job/match-events:
     get:
       tags: [Discovery]
@@ -63,6 +101,43 @@ components:
       type: openIdConnect
       openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration
   schemas:
+    OwnedOpportunity:
+      type: object
+      additionalProperties: false
+      required: [opportunityId, groupId, version, title, employer, description, source, sourceAccess, status, evidence, createdAt, resumeEligible]
+      properties:
+        opportunityId: { type: string, format: uuid }
+        groupId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        title: { type: string }
+        employer: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        location: { type: [string, 'null'] }
+        source:
+          type: object
+          required: [kind, reference, rawText]
+          properties:
+            kind: { enum: [manual, greenhouse, open_web] }
+            reference: { type: string }
+            rawText: { type: string }
+            capturedAt: { type: string, format: date-time }
+            observedAt: { type: string, format: date-time }
+            lastSeenAt: { type: string, format: date-time }
+            sourceId: { type: string }
+            externalIdentifier: { type: string }
+            originalReference: { type: string }
+            retrievalProvider: { type: [string, 'null'] }
+        sourceAccess: { enum: [full_text, external_to_verify] }
+        status: { enum: [active, saved, ignored, expired, applied] }
+        evidence:
+          type: object
+          required: [statedFields, inferredFields, unknownFields]
+          properties:
+            statedFields: { type: array, items: { type: string } }
+            inferredFields: { type: array, items: { type: string } }
+            unknownFields: { type: array, items: { type: string } }
+        createdAt: { type: string, format: date-time }
+        resumeEligible: { type: boolean }
     DiscoveredVersionEventPage:
       type: object
       additionalProperties: false

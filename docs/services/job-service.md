@@ -25,6 +25,9 @@ warning includes the correlation ID and omits SQL statements, parameters and dri
 - Equivalent normalized title and employer identities share a group. Repeated material content is deduplicated, changed content creates a new immutable version and `forceSeparate` starts a distinct group when automatic grouping is wrong.
 - `GET /v1/jobs?page=<n>&pageSize=<n>` returns the authenticated owner's latest version per group; `GET /v1/jobs/{opportunityId}` returns one owned immutable version. Both require `jobs:read`, and missing or differently owned identifiers return not found.
 - Catalog responses identify source-stated fields and keep inferred and unknown information distinguishable.
+- `GET /v1/jobs/export` contributes all owned opportunity versions to the account
+  archive under `BR-ACC-003`. It requires `jobs:read` and accepts the returned
+  `nextAfter` UUID as the next page's `after` cursor.
 - `POST /v1/internal/discovery/search-snapshots` consumes the versioned
   `profile.match-relevant-change.v1` projection. It requires the internal
   `discovery:write` scope and ignores duplicate or older projections.

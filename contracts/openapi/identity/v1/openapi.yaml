@@ -1,0 +1,47 @@
+openapi: 3.1.2
+info:
+  title: CareerOS Identity Account API
+  version: 1.0.0
+  description: Private account lifecycle endpoints.
+servers:
+  - url: https://identity-api.example.invalid
+tags:
+  - name: Account
+paths:
+  /v1/account/export:
+    get:
+      operationId: downloadAccountExport
+      tags: [Account]
+      summary: Download a private account archive
+      description: >
+        Exports the account and tenant from the bearer token. The caller also
+        needs read access to the contributing services. The ZIP contains JSON
+        records and available PDF and DOCX resume files.
+      security:
+        - oidc: ['account:export', 'profile:read', 'jobs:read', 'resume:versions:read', 'applications:read', 'messages:drafts:read', 'notifications:history:read', 'notifications:preferences:read', 'notifications:telegram:read']
+      responses:
+        '200':
+          description: The completed owned archive.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Content-Disposition:
+              schema: { type: string, const: 'attachment; filename="careeros-account.zip"' }
+            X-Correlation-ID:
+              schema: { type: string, maxLength: 128 }
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        '401':
+          description: A valid bearer token is required.
+        '403':
+          description: The account export scope is required.
+        '413':
+          description: The archive exceeds the export resource limit.
+        '503':
+          description: A complete archive is temporarily unavailable.
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.invalid/realms/careeros/.well-known/openid-configuration

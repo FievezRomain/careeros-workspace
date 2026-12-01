@@ -74,7 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check out the acceptance suite and V1 services
-        run: git submodule update --init acceptance-tests services/profile-service services/job-service services/matching-service services/resume-service services/ats-service services/application-service services/communication-service services/analytics-service services/ai-gateway
+        run: git submodule update --init acceptance-tests services/identity-service services/profile-service services/job-service services/matching-service services/resume-service services/ats-service services/application-service services/communication-service services/analytics-service services/ai-gateway
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -84,7 +84,7 @@ jobs:
       - run: python -m pip install uv==0.13.9
       - name: Install the locked fixture environments
         run: |
-          for service in profile-service job-service matching-service resume-service ats-service application-service communication-service analytics-service ai-gateway; do
+          for service in identity-service profile-service job-service matching-service resume-service ats-service application-service communication-service analytics-service ai-gateway; do
             uv sync --project "services/$service" --locked --all-groups
           done
       - name: Run the V1 journey
