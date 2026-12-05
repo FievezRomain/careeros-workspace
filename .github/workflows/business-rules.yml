@@ -30,6 +30,8 @@ jobs:
           CAREEROS_RULES_CATALOG: ../docs/business-rules/catalog.md
       - run: npm ci
         working-directory: apps/web
+      - run: npm run test:localized-web-interface
+        working-directory: acceptance-tests
       - run: npm run test:resume-ats-ui
         working-directory: acceptance-tests
       - run: npm run test:application-pipeline
