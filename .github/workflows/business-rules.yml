@@ -38,7 +38,7 @@ jobs:
         working-directory: acceptance-tests
       - run: npm run test:analytics-dashboard
         working-directory: acceptance-tests
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: services/application-service/.python-version
       - run: python -m pip install uv==0.13.9
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: services/profile-service/.python-version
       - run: python -m pip install uv==0.13.9
@@ -103,7 +103,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: services/profile-service/.python-version
       - name: Start PostgreSQL, Keycloak and storage
