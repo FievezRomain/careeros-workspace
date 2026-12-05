@@ -33,6 +33,10 @@ The authenticated shell exposes Overview, Profile, Jobs, Resumes, Applications a
 Profile, Jobs and Applications expose their owned records. Resume review opens
 from a recommendation or a linked package receipt.
 
+The public and authenticated interfaces can be switched between English and French. Product copy,
+accessible labels, dates and numbers follow the selected locale immediately. The browser stores
+only the locale preference and restores it on the next visit; source content remains unchanged.
+
 ## V1 analytics dashboard
 
 The authenticated `/app/analytics` route reads
