@@ -5,6 +5,7 @@ Start with `README.md`, `docs/architecture/system-overview.md`, the target servi
 ## Routing
 
 - Architecture or service boundaries: use `careeros-architecture`.
+- For Dockerfiles, GHCR publishing, Compose or runtime infrastructure, use [`deployment-infrastructure`](.agents/skills/deployment-infrastructure/SKILL.md) and the [deployment convention](docs/architecture/deployment.md).
 - Service implementation: use `microservice-development` plus the target service documentation.
 - OpenAPI, schemas or compatibility: use `api-contracts`.
 - Events, queues, retries or idempotency: use `event-driven-design`.
