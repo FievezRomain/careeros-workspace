@@ -19,6 +19,7 @@ git submodule update --init --recursive
 - [V1 development plan](docs/product/v1-development-plan.md)
 - [Functional business-rule catalog](docs/business-rules/catalog.md)
 - [System overview](docs/architecture/system-overview.md)
+- [Deployment and infrastructure convention](docs/architecture/deployment.md)
 - [Architecture decisions](docs/decisions/)
 - [Python service quality baseline](docs/quality/python-service-baseline.md)
 - [V1 security review](docs/quality/v1-security-review.md)

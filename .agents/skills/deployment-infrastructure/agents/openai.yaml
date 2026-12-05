@@ -1,0 +1,4 @@
+interface:
+  display_name: "CareerOS Deployment Infrastructure"
+  short_description: "Manage CareerOS images and Compose deployment"
+  default_prompt: "Use $deployment-infrastructure to review the Docker images, Compose startup commands and runtime settings for this CareerOS change."
