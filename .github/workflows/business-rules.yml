@@ -13,7 +13,7 @@ jobs:
   business-rules-traceability:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - run: git submodule update --init acceptance-tests apps/web automation/n8n services/analytics-service services/application-service services/communication-service
@@ -74,7 +74,7 @@ jobs:
   v1-journey:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out the acceptance suite and V1 services
         run: git submodule update --init acceptance-tests services/profile-service services/job-service services/matching-service services/resume-service services/ats-service services/application-service services/communication-service services/analytics-service services/ai-gateway
       - uses: actions/setup-node@v4
@@ -97,7 +97,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true
       - uses: actions/setup-node@v4
