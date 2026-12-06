@@ -188,6 +188,15 @@ V1-007 separates deterministic enforcement from judgment-based review. CI enforc
 | V1-026 | `careeros-web` | `story/v1-026-job-match-ui` | Personalized opportunity listing, verified/external-to-verify states, job detail and match explanation UI. |
 | V1-058 | `careeros-matching-service` | `story/v1-058-recommendation-pipeline` | Idempotent per-profile recommendation pipeline, snapshot-aware rematching and `recommendation.created.v1`. |
 
+### Feature 2.5 — Broader and personalized opportunity search
+
+| Key | Branch | Deliverable |
+| --- | --- | --- |
+| V1-061 | `story/v1-061-role-hints` | Optional role hints for discovery and ranking. |
+| V1-062 | `story/v1-062-hybrid-cadence` | Preferred or required hybrid cadence with stated evidence and explicit uncertainty. |
+| V1-063 | `story/v1-063-career-direction` | Career-direction text and editable, evidence-backed suggestions. |
+| V1-064 | `story/v1-064-profile-led-discovery` | Profile-led discovery and separate explanations of compatibility and career direction. |
+
 ## Epic 3 — Resume generation and ATS validation
 
 ### Feature 3.1 — Grounded resume generation
@@ -259,6 +268,7 @@ Lots are sequencing groups, not shared implementation branches. Each US still us
 | Lot 2A — Search activation and deterministic discovery | A user can activate daily search and structured sources are ingested incrementally and exhaustively. | V1-055, V1-056 | V1-014, V1-016, V1-019 |
 | Lot 2B — AI and open-web discovery | Long-tail opportunities are found through provider-neutral web search, resolved to canonical sources when possible and otherwise retained as external links to verify. | V1-020, V1-021, V1-022, V1-057 | Lot 2A |
 | Lot 2C — Individual recommendations and listing | Every profile is evaluated against its own immutable criteria and receives an explainable, deduplicated listing. | V1-023, V1-024, V1-025, V1-026, V1-058 | Lots 2A and 2B |
+| Lot 2D — Broader and personalized opportunity search | New searches use flexible role hints, hybrid cadence and an explicit career direction. | V1-061, V1-062, V1-063, V1-064 | Lots 2A, 2B and 2C |
 | Lot 3A — Recommendation-to-resume | A user creates a grounded, versioned resume draft directly from a verified recommendation. | V1-027, V1-028, V1-029, V1-059 | Lot 2C |
 | Lot 4B — Relevant-opportunity notifications | A newly qualifying recommendation creates an in-app notification and, when opted in, one Telegram delivery. | V1-051, V1-052, V1-053 | V1-058 |
 
