@@ -150,6 +150,7 @@ V1-007 separates deterministic enforcement from judgment-based review. CI enforc
 | --- | --- | --- | --- |
 | V1-015 | `careeros-web` | `story/v1-015-web-shell-auth` | Application shell, authenticated session and protected navigation. |
 | V1-016 | `careeros-web` | `story/v1-016-profile-onboarding` | Profile onboarding/editor with loading, validation and error states. |
+| V1-060 | `careeros-web`, `careeros-infrastructure` | `story/v1-060-sliding-web-session` | Resume the Web workspace within five days of the last use and preserve sign-out and expiry. |
 
 ## Epic 2 — Jobs, discovery, AI gateway and matching
 
@@ -254,6 +255,7 @@ Lots are sequencing groups, not shared implementation branches. Each US still us
 
 | Lot | Outcome | Stories | Dependencies |
 | --- | --- | --- | --- |
+| Lot 1 — Identity, profile and onboarding | A person can sign in, retain their session while using the Web, and manage their profile. | Epic 1, including V1-060 | Epic 0 |
 | Lot 2A — Search activation and deterministic discovery | A user can activate daily search and structured sources are ingested incrementally and exhaustively. | V1-055, V1-056 | V1-014, V1-016, V1-019 |
 | Lot 2B — AI and open-web discovery | Long-tail opportunities are found through provider-neutral web search, resolved to canonical sources when possible and otherwise retained as external links to verify. | V1-020, V1-021, V1-022, V1-057 | Lot 2A |
 | Lot 2C — Individual recommendations and listing | Every profile is evaluated against its own immutable criteria and receives an explainable, deduplicated listing. | V1-023, V1-024, V1-025, V1-026, V1-058 | Lots 2A and 2B |
