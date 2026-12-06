@@ -48,6 +48,12 @@ level and CEFR with confirmed values on the corresponding profile facts.
 It reports a hard conflict when a mandatory minimum has a confirmed shortfall.
 Unknown values remain unassessed. See BR-MAT-010.
 
+The recommendation response reports `directionAlignment` when the saved
+search has approved role families. A verified offer title can support that
+alignment. Link-only sources and titles with insufficient overlap report
+`unknown`. Eligibility and the confirmed-profile compatibility score keep
+their own evidence rules. See BR-MAT-013.
+
 ## Shared rules
 
 - Version all public contracts.

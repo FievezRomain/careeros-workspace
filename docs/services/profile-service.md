@@ -84,3 +84,10 @@ Notes and reviewed selections follow the owned search's version and export polic
 Public retrieval signatures and matching snapshots omit the private data.
 Search criteria can be saved whenever the interpretation capability is unavailable.
 [BR-PRO-015](../business-rules/catalog.md)
+
+`POST /v1/profile/search-criteria/role-suggestions` uses only the owner's
+confirmed profile labels and saved preferences. The owner selects or edits
+the role families to use. The provider signature includes at most 20 unique
+role terms, with retained role families taking precedence if the list is full.
+Searches without roles use configured structured sources.
+[BR-PRO-016](../business-rules/catalog.md)
