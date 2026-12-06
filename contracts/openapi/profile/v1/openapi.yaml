@@ -584,6 +584,10 @@ components:
           type: object
           additionalProperties: false
           required: [targetRoles, locations, remotePolicy, contractTypes, exclusions, minimumScore]
+          dependentSchemas:
+            hybridCadence:
+              properties:
+                remotePolicy: { const: hybrid }
           properties:
             targetRoles:
               description: Optional role hints supplied as an empty list when unset.
@@ -595,6 +599,21 @@ components:
             contractTypes: { type: array, minItems: 1, maxItems: 10, items: { type: string } }
             exclusions: { type: array, maxItems: 30, items: { type: string } }
             minimumScore: { type: integer, minimum: 0, maximum: 100 }
+            hybridCadence:
+              type: object
+              description: Optional minimum weekly remote days or maximum monthly on-site days for hybrid searches.
+              additionalProperties: false
+              required: [unit, days, strength]
+              properties:
+                unit: { type: string, enum: [remote_days_per_week, onsite_days_per_month] }
+                days: { type: integer, minimum: 0, maximum: 31 }
+                strength: { type: string, enum: [preferred, required] }
+              if:
+                properties:
+                  unit: { const: remote_days_per_week }
+              then:
+                properties:
+                  days: { maximum: 7 }
         schedule:
           type: object
           additionalProperties: false
