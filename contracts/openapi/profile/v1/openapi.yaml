@@ -10,7 +10,47 @@ tags:
   - name: Profile snapshots
   - name: Profile export
   - name: Profile matching events
+  - name: Active search
 paths:
+  /v1/profile/search-criteria/direction-suggestions:
+    post:
+      tags: [Active search]
+      security:
+        - oidc: [profile:write]
+      operationId: suggestCareerDirection
+      summary: Propose preferences and evidence based on the private note
+      description: Proposals require owner review. The operation has no effect on saved criteria or evidence.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+      responses:
+        '200':
+          description: A list of suggested facts or preferences with source excerpts.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suggestions]
+                properties:
+                  suggestions:
+                    type: array
+                    maxItems: 20
+                    items: { $ref: '#/components/schemas/CareerDirectionSuggestion' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503':
+          description: Direction interpretation is unavailable.
   /v1/internal/profile/match-events:
     get:
       tags: [Profile matching events]
@@ -572,6 +612,48 @@ components:
         searchCriteriaVersions:
           type: array
           items: { $ref: '#/components/schemas/ExportedSearchCriteria' }
+    CareerDirectionSuggestion:
+      type: object
+      additionalProperties: false
+      required: [kind, excerpt]
+      properties:
+        kind:
+          type: string
+          enum: [target_role, target_sector, objective, work_preference, achievement, responsibility, domain_knowledge, constraint]
+        excerpt: { type: string, minLength: 1, maxLength: 400 }
+    CareerDirectionSelection:
+      type: object
+      additionalProperties: false
+      required: [kind, excerpt, label]
+      properties:
+        kind:
+          type: string
+          enum: [target_role, target_sector, objective, work_preference, achievement, responsibility, domain_knowledge, constraint]
+        excerpt: { type: string, minLength: 1, maxLength: 400 }
+        label: { type: string, minLength: 1, maxLength: 400 }
+    CareerDirection:
+      type: object
+      additionalProperties: false
+      required: [text, preferences, confirmedEvidence]
+      description: Private direction and owner-reviewed selections. Every excerpt quotes the note.
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+        preferences:
+          type: array
+          maxItems: 20
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CareerDirectionSelection'
+              - properties:
+                  kind: { enum: [target_role, target_sector, objective, work_preference] }
+        confirmedEvidence:
+          type: array
+          maxItems: 20
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CareerDirectionSelection'
+              - properties:
+                  kind: { enum: [achievement, responsibility, domain_knowledge, constraint] }
     ExportedSearchCriteria:
       type: object
       additionalProperties: false
@@ -599,6 +681,7 @@ components:
             contractTypes: { type: array, minItems: 1, maxItems: 10, items: { type: string } }
             exclusions: { type: array, maxItems: 30, items: { type: string } }
             minimumScore: { type: integer, minimum: 0, maximum: 100 }
+            careerDirection: { $ref: '#/components/schemas/CareerDirection' }
             hybridCadence:
               type: object
               description: Optional minimum weekly remote days or maximum monthly on-site days for hybrid searches.

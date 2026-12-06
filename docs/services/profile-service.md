@@ -74,3 +74,13 @@ positions to retained events before appending new ones.
 - Criteria, role, skill, experience, location and work-preference changes request rematching.
   Contact-only and presentation-only changes do not. The profile mutation and its versioned
   match-relevant outbox event are committed atomically with correlation metadata.
+
+The owner may save or clear a private career-direction note in the current search.
+`POST /v1/profile/search-criteria/direction-suggestions` requires `profile:write`.
+It returns cited proposals for review and leaves the search and evidence untouched.
+The owner selects and edits the proposals to retain. Objectives are preferences.
+Confirmed evidence can record a responsibility, achievement, domain knowledge or constraint.
+Notes and reviewed selections follow the owned search's version and export policy.
+Public retrieval signatures and matching snapshots omit the private data.
+Search criteria can be saved whenever the interpretation capability is unavailable.
+[BR-PRO-015](../business-rules/catalog.md)
