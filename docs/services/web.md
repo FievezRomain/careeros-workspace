@@ -18,8 +18,11 @@ Repository: https://github.com/FievezRomain/careeros-web
   service APIs.
 - Authentication uses OIDC Authorization Code with PKCE. The SPA is a public client and never
   contains a client secret.
-- The OIDC adapter keeps user and transaction state in `sessionStorage`; raw tokens are not
-  exposed to presentation components, URLs, rendered markup, logs or analytics.
+- The OIDC adapter retains the browser session between visits in origin-scoped storage and keeps
+  authorization transactions in `sessionStorage`. Protected access expires after five days without
+  a foreground return or user interaction. Background API reads and timers cannot renew it.
+- Tokens remain inside the OIDC adapter and the access-token port. The Web serializes refreshes
+  across tabs through Web Locks where supported so Keycloak can rotate refresh tokens.
 - Every `/app` route is guarded by restored session state. Loading and restoration failures render
   no private shell, and anonymous sessions return to the public sign-in entry.
 - Post-authentication navigation accepts only local `/app` paths, preventing external open
