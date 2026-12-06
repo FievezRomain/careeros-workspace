@@ -1,6 +1,6 @@
 # ADR 0011: Broader and personalized opportunity search
 
-Status: proposed for Lot 2D.
+Status: proposed for Lot 5.
 
 Profile owns versioned search preferences and private career-direction input.
 Job owns offer evidence and provider-neutral collection. Matching decides

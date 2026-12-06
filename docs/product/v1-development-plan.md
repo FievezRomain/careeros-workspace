@@ -265,24 +265,25 @@ Lots are sequencing groups, not shared implementation branches. Each US still us
 | Lot | Outcome | Stories | Dependencies |
 | --- | --- | --- | --- |
 | Lot 1 — Identity, profile and onboarding | A person can sign in, retain their session while using the Web, and manage their profile. | Epic 1, including V1-060 | Epic 0 |
-| Lot 2A — Search activation and deterministic discovery | A user can activate daily search and structured sources are ingested incrementally and exhaustively. | V1-055, V1-056 | V1-014, V1-016, V1-019 |
-| Lot 2B — AI and open-web discovery | Long-tail opportunities are found through provider-neutral web search, resolved to canonical sources when possible and otherwise retained as external links to verify. | V1-020, V1-021, V1-022, V1-057 | Lot 2A |
-| Lot 2C — Individual recommendations and listing | Every profile is evaluated against its own immutable criteria and receives an explainable, deduplicated listing. | V1-023, V1-024, V1-025, V1-026, V1-058 | Lots 2A and 2B |
-| Lot 2D — Broader and personalized opportunity search | New searches use flexible role hints, hybrid cadence and an explicit career direction. | V1-061, V1-062, V1-063, V1-064 | Lots 2A, 2B and 2C |
-| Lot 3A — Recommendation-to-resume | A user creates a grounded, versioned resume draft directly from a verified recommendation. | V1-027, V1-028, V1-029, V1-059 | Lot 2C |
-| Lot 4B — Relevant-opportunity notifications | A newly qualifying recommendation creates an in-app notification and, when opted in, one Telegram delivery. | V1-051, V1-052, V1-053 | V1-058 |
+| Lot 2 — Search activation and deterministic discovery | A user can activate daily search and structured sources are ingested incrementally and exhaustively. | V1-055, V1-056 | V1-014, V1-016, V1-019 |
+| Lot 3 — AI and open-web discovery | Long-tail opportunities are found through provider-neutral web search, resolved to canonical sources when possible and otherwise retained as external links to verify. | V1-020, V1-021, V1-022, V1-057 | Lot 2 |
+| Lot 4 — Individual recommendations and listing | Every profile is evaluated against its own immutable criteria and receives an explainable, deduplicated listing. | V1-023, V1-024, V1-025, V1-026, V1-058 | Lots 2 and 3 |
+| Lot 5 — Broader and personalized opportunity search | New searches use flexible role hints, hybrid cadence and an explicit career direction. | V1-061, V1-062, V1-063, V1-064 | Lots 2, 3 and 4 |
+| Lot 6 — Recommendation-to-resume | A user creates a grounded, versioned resume draft directly from a verified recommendation. | V1-027, V1-028, V1-029, V1-059 | Lot 4 |
+| Lot 7 — Relevant-opportunity notifications | A newly qualifying recommendation creates an in-app notification and, when opted in, one Telegram delivery. | V1-051, V1-052, V1-053 | V1-058 |
 
 ## Recommended execution order
 
 1. Complete Epic 0, including the first business-rule catalog and conformance harness, before service implementation.
 2. Deliver Epic 1 as the first vertical slice.
-3. Complete V1-019, then deliver Lot 2A so daily structured discovery has a normalized, deduplicated destination.
-4. Deliver Lot 2B and its provider-neutral AI controls before enabling open-web discovery in scheduled runs.
-5. Deliver Lot 2C; retrieval may be shared only for exactly compatible search signatures, while matching and recommendation decisions remain individual.
-6. Deliver Lot 3A before ATS validation, then connect Lot 4B to `recommendation.created.v1` without duplicate notifications.
-7. Complete application tracking before real communication delivery.
-8. Add analytics only after the source lifecycle events are stable.
-9. Run hardening and the end-to-end journey before tagging V1.
+3. Complete V1-019, then deliver Lot 2 so daily structured discovery has a normalized, deduplicated destination.
+4. Deliver Lot 3 and its provider-neutral AI controls before enabling open-web discovery in scheduled runs.
+5. Deliver Lot 4. Share retrieval only for exactly compatible search signatures and keep recommendations individual.
+6. Deliver Lot 5 for flexible, personalized opportunity searches.
+7. Deliver Lot 6 before ATS validation, then connect Lot 7 to `recommendation.created.v1` with notification deduplication.
+8. Complete application tracking before real communication delivery.
+9. Add analytics after the source lifecycle events are stable.
+10. Run hardening and the end-to-end journey before tagging V1.
 
 ## Pull request checklist
 
